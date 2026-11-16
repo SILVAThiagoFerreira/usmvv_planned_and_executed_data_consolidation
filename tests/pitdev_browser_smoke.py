@@ -66,8 +66,6 @@ def main() -> int:
         page.wait_for_function("document.querySelector('#languageSelect')?.options?.length === 3")
         page.wait_for_function("document.querySelector('#pitdevTitle')?.textContent === 'Consolidação O-PitDev'")
         page.wait_for_function("document.querySelector('#pitdevGenerateBtn')?.disabled === true")
-        page.wait_for_function("document.querySelector('.pitdev-panel')?.open === false")
-        page.locator(".pitdev-summary").click()
         page.set_input_files("#pitdevFieldFile", args.field)
         page.wait_for_function("document.querySelector('#pitdevFieldOnlyBtn')?.disabled === false")
         page.wait_for_function("document.querySelector('#pitdevGenerateBtn')?.disabled === true")

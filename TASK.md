@@ -12,8 +12,8 @@ Portar a consolidacao MVV x RD para uma aplicacao estaticamente hospedavel no Gi
 - No fluxo de executado, escolha de exportação com profundidade ou somente com `ID`, `Y`, `X` e `Z`.
 - Deduplicação do executado com prioridade para os prefixos `L-` e `L_` levantados sobre o `E-` executado no mesmo número de furo.
 - Título da página e da barra superior: `Consolidação Plan./Exec. | US Vale Verde`.
-- Interface compacta: uma unica marca, ação principal clara, saídas isoladas recolhidas, resumo sob demanda, download oculto ate a geracao e log tecnico expansivel.
-- O-PitDev inicia recolhido, mas mantem upload, processamento, status, resumo e download funcionais.
+- Interface com módulos visíveis: uma única marca, ação principal clara, saídas isoladas dentro dos próprios módulos, resumo sob demanda, download oculto ate a geracao e log tecnico expansivel.
+- O-PitDev fica visível ao abrir a página e mantém upload, processamento, status, resumo e download funcionais.
 - O-PitDev permite organizar somente o levantamento, sem exigir plano planejado.
 - A organização do planejado identifica o perfil do workbook antes de processar; `REG43` sem o contrato MVV completo deve ser rejeitado com as colunas ausentes e sem gerar XLSX incompleto.
 - A página também deve permitir juntar dois ou mais planos `.csv`, sem limite definido, com ordem escolhida pelo usuário e acréscimos de `10.000` somente na coluna `Number` a partir do Plano 2.

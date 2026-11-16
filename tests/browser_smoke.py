@@ -110,7 +110,6 @@ def main() -> int:
         page.wait_for_function("document.querySelector('#generateBtn')?.textContent === 'Consolidar MVV + RD'")
 
         page.set_input_files("#mvvFile", args.mvv)
-        page.locator("#secondaryActions summary").click()
         page.locator("#mvvOnlyBtn").wait_for(state="visible")
         page.wait_for_function("!document.querySelector('#mvvOnlyBtn')?.disabled")
         page.get_by_role("button", name="Organizar planejado").click()
@@ -164,7 +163,6 @@ def main() -> int:
             page.get_by_role("link", name="Baixar RD_EXECUTADO_ORGANIZADO.xlsx").click()
         rd_only_with_depth_download_info.value.save_as(str(rd_only_with_depth_download_path))
 
-        page.locator(".pitdev-panel > summary").click()
         page.set_input_files("#pitdevFieldFile", args.pitdev_field)
         page.wait_for_function("document.querySelector('#pitdevFieldOnlyBtn')?.disabled === false")
         page.wait_for_function("document.querySelector('#pitdevGenerateBtn')?.disabled === true")

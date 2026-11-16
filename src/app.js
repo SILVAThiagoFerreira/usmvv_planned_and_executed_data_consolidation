@@ -235,12 +235,9 @@ export async function bootstrapApp() {
   const appTitle = qs('appTitle');
   const appEyebrow = qs('appEyebrow');
   const hubbarTitle = qs('hubbarTitle');
-  const topbar = document.querySelector('.topbar');
+  const mvvModuleTitle = qs('mvvModuleTitle');
   const languageLabel = qs('languageLabel');
   const languageSelect = qs('languageSelect');
-  const filesKicker = qs('filesKicker');
-  const filesTitle = qs('filesTitle');
-  const filesHint = qs('filesHint');
   const mvvFile = qs('mvvFile');
   const rdFile = qs('rdFile');
   const mvvDropzone = qs('mvvDropzone');
@@ -322,8 +319,6 @@ export async function bootstrapApp() {
   const pitdevLogOutput = qs('pitdevLogOutput');
   const pitdevDetailsTitle = qs('pitdevDetailsTitle');
   const pitdevDetailsBadge = qs('pitdevDetailsBadge');
-  const pitdevPanel = document.querySelector('.pitdev-panel');
-  const pitdevToggleLabel = qs('pitdevToggleLabel');
   const pitdevOptions = qs('pitdevOptions');
   const pitdevOptionsKicker = qs('pitdevOptionsKicker');
   const pitdevOptionsTitle = qs('pitdevOptionsTitle');
@@ -334,9 +329,6 @@ export async function bootstrapApp() {
   const pitdevFormula = qs('pitdevFormula');
   const pitdevOptionsSubmit = qs('pitdevOptionsSubmit');
   const pitdevOptionsError = qs('pitdevOptionsError');
-  const secondaryActions = qs('secondaryActions');
-  const secondaryActionsTitle = qs('secondaryActionsTitle');
-  const planMergePanel = document.querySelector('.plan-merge-panel');
   const planMergeDropzone = qs('planMergeDropzone');
   const planMergeFilesInput = qs('planMergeFiles');
   const planMergeFileLabel = qs('planMergeFileLabel');
@@ -705,7 +697,6 @@ export async function bootstrapApp() {
     document.documentElement.lang = ui.document_lang;
     document.title = config.app.title;
 
-    if (topbar) topbar.setAttribute('aria-label', ui.header_label);
 
     renderLanguageOptions(languageSelect, ui, state.language);
 
@@ -713,10 +704,8 @@ export async function bootstrapApp() {
     languageSelect.setAttribute('aria-label', ui.language_label);
     appEyebrow.textContent = ui.eyebrow;
     hubbarTitle.textContent = ui.hubbar_title;
+    mvvModuleTitle.textContent = ui.module_mvv_title;
     appTitle.textContent = config.app.title;
-    filesKicker.textContent = ui.files_kicker;
-    filesTitle.textContent = ui.files_title;
-    filesHint.textContent = ui.files_hint;
     mvvFileLabel.textContent = ui.mvv_file_label;
     rdFileLabel.textContent = ui.rd_file_label;
     mvvFileHint.textContent = ui.mvv_file_hint;
@@ -726,7 +715,6 @@ export async function bootstrapApp() {
     summaryEmpty.textContent = ui.summary_empty;
     detailsTitle.textContent = ui.details_title;
     detailsBadge.textContent = ui.details_badge;
-    secondaryActionsTitle.textContent = ui.secondary_actions_title;
     pitdevDetailsTitle.textContent = ui.details_title;
     pitdevDetailsBadge.textContent = ui.details_badge;
     planMergeTitle.textContent = ui.plan_merge_title;
@@ -749,7 +737,6 @@ export async function bootstrapApp() {
     pitdevPlanFileHint.textContent = ui.pitdev_plan_hint;
     pitdevFieldFileName.textContent = state.pitdevField ? state.pitdevField.name : ui.no_file_selected;
     pitdevPlanFileName.textContent = state.pitdevPlan ? state.pitdevPlan.name : ui.no_file_selected;
-    pitdevToggleLabel.textContent = pitdevPanel?.open ? ui.pitdev_close : ui.pitdev_open;
     generateBtn.textContent = ui.primary_action;
     rdOnlyBtn.textContent = ui.rd_only_action;
     mvvOnlyBtn.textContent = ui.mvv_only_action;
@@ -806,7 +793,6 @@ export async function bootstrapApp() {
       unplannedToeSuggestion.textContent = '';
       unplannedToeSuggestion.hidden = true;
     }
-    secondaryActions.setAttribute('aria-label', ui.secondary_actions_label);
     updateExecutedModeUi();
 
     if (state.summary && (state.phase === 'done' || state.phase === 'mvv_done' || state.phase === 'rd_done')) {
@@ -870,8 +856,6 @@ export async function bootstrapApp() {
   setDefaultRdOnlyMode();
   renderLanguage();
 
-  pitdevPanel?.addEventListener('toggle', renderLanguage);
-
   languageSelect.addEventListener('change', () => {
     state.language = languageSelect.value || defaultLanguage;
     renderLanguage();
@@ -916,7 +900,6 @@ export async function bootstrapApp() {
   };
 
   wireMultiFileDropzone(planMergeDropzone, planMergeFilesInput, addPlanMergeFiles);
-  planMergePanel.addEventListener('toggle', renderLanguage);
 
   planMergeGenerateBtn.addEventListener('click', async () => {
     if (state.planMergeFiles.length < config.plan_merge.min_plan_count) return;

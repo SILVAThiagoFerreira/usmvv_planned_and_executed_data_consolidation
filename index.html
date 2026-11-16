@@ -3,284 +3,272 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#263540" />
+    <meta name="theme-color" content="#ffffff" />
     <title>Consolidação Plan./Exec. | US Vale Verde</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="./styles.css?v=20261001-csv-plan-merge-2" />
+    <link rel="stylesheet" href="./styles.css?v=20261116-modulos-visiveis-1" />
     <link rel="icon" href="./assets/openblast-favicon-white.svg" type="image/svg+xml" />
     <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   </head>
   <body>
     <header class="enaex-band">
-      <img class="enaex-band__logo" src="./assets/enaex-brasil-white.png" alt="Enaex Brasil" />
+      <img class="enaex-band__logo" src="./assets/enaex-brasil.png" alt="Enaex Brasil" />
       <span id="hubbarTitle" class="enaex-band__title">Consolidação Plan./Exec. | US Vale Verde</span>
+      <label class="language-switch" for="languageSelect">
+        <span id="languageLabel" class="sr-only">Idioma</span>
+        <select id="languageSelect" class="language-select" aria-label="Idioma">
+          <option value="pt">Portugues</option>
+          <option value="en">Ingles</option>
+          <option value="zh">Chines</option>
+        </select>
+      </label>
     </header>
-    <div class="page">
-      <header class="topbar" aria-label="Cabecalho da aplicacao">
-        <div class="top-meta">
-          <label class="language-switch" for="languageSelect">
-            <span id="languageLabel" class="language-switch-label">Idioma</span>
-            <select id="languageSelect" class="language-select" aria-label="Idioma">
-              <option value="pt">Portugues</option>
-              <option value="en">Ingles</option>
-              <option value="zh">Chines</option>
-            </select>
-          </label>
-        </div>
-      </header>
 
-      <main class="workspace">
-        <section class="intro-panel">
-          <span id="appEyebrow" class="eyebrow">Console de Dados</span>
-          <h1 id="appTitle">Consolidação Plan./Exec. | US Vale Verde</h1>
-        </section>
+    <h1 id="appTitle" class="sr-only">Consolidação Plan./Exec. | US Vale Verde</h1>
+    <span id="appEyebrow" class="sr-only">Console de Dados</span>
 
-        <section class="panel upload-panel" aria-labelledby="filesTitle">
-          <div class="panel-header">
-            <div>
-              <span id="filesKicker" class="panel-kicker">Entrada</span>
-              <h2 id="filesTitle">Arquivos de entrada</h2>
+    <main class="page">
+      <div class="modules">
+
+        <!-- 01 · MVV + RD -->
+        <section class="module" aria-labelledby="mvvModuleTitle">
+          <header class="module-head">
+            <span class="module-index">01</span>
+            <h2 id="mvvModuleTitle" class="module-title">MVV + RD</h2>
+            <svg class="module-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="11" height="11" rx="2" /><rect x="10" y="10" width="11" height="11" rx="2" /></svg>
+          </header>
+          <div class="module-body">
+            <div class="upload-grid">
+              <label class="dropzone" id="mvvDropzone" for="mvvFile">
+                <input id="mvvFile" class="visually-hidden-input" type="file" accept=".xlsx" aria-labelledby="mvvFileLabel mvvFileName" aria-describedby="mvvFileHint" />
+                <svg class="dropzone-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></svg>
+                <span id="mvvFileLabel" class="dropzone-label">PLANEJADO.xlsx</span>
+                <strong id="mvvFileName">Nenhum arquivo selecionado</strong>
+                <small id="mvvFileHint" class="sr-only">Plano de perfuração</small>
+              </label>
+
+              <label class="dropzone" id="rdDropzone" for="rdFile">
+                <input id="rdFile" class="visually-hidden-input" type="file" accept=".txt" aria-labelledby="rdFileLabel rdFileName" aria-describedby="rdFileHint" />
+                <svg class="dropzone-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></svg>
+                <span id="rdFileLabel" class="dropzone-label">REALIZADO.txt</span>
+                <strong id="rdFileName">Nenhum arquivo selecionado</strong>
+                <small id="rdFileHint" class="sr-only">Coordenadas de topografia</small>
+              </label>
             </div>
-            <p id="filesHint" class="panel-hint">Anexe 1 ou 2 arquivos</p>
-          </div>
 
-          <div class="upload-grid">
-            <label class="dropzone" id="mvvDropzone" for="mvvFile">
-              <input id="mvvFile" class="visually-hidden-input" type="file" accept=".xlsx" aria-labelledby="mvvFileLabel mvvFileName" aria-describedby="mvvFileHint" />
-              <span id="mvvFileLabel" class="dropzone-label">PLANEJADO.xlsx</span>
-              <strong id="mvvFileName">Nenhum arquivo selecionado</strong>
-              <small id="mvvFileHint">Plano de perfuração</small>
-            </label>
+            <div class="actions">
+              <button id="generateBtn" class="primary" type="button" disabled>Consolidar MVV + RD</button>
+              <a id="downloadLink" class="secondary" hidden>Baixar MVV_RD_CONSOLIDADO_FINAL.xlsx</a>
+            </div>
 
-            <label class="dropzone" id="rdDropzone" for="rdFile">
-              <input id="rdFile" class="visually-hidden-input" type="file" accept=".txt" aria-labelledby="rdFileLabel rdFileName" aria-describedby="rdFileHint" />
-              <span id="rdFileLabel" class="dropzone-label">REALIZADO.txt</span>
-              <strong id="rdFileName">Nenhum arquivo selecionado</strong>
-              <small id="rdFileHint">Coordenadas de topografia</small>
-            </label>
-          </div>
-
-          <div class="actions primary-actions">
-            <button id="generateBtn" class="primary" type="button" disabled>Consolidar MVV + RD</button>
-            <a id="downloadLink" class="secondary" hidden>Baixar MVV_RD_CONSOLIDADO_FINAL.xlsx</a>
-          </div>
-          <details id="secondaryActions" class="secondary-actions" aria-label="Outras saídas">
-            <summary class="secondary-actions-summary">
-              <span id="secondaryActionsTitle">Outras saídas</span>
-            </summary>
-            <div class="secondary-actions__body">
+            <div class="actions actions--pair">
               <button id="mvvOnlyBtn" class="secondary" type="button" disabled>Organizar planejado</button>
               <button id="rdOnlyBtn" class="secondary" type="button" disabled>Organizar executado</button>
             </div>
-          </details>
 
-          <form id="executedOptions" class="executed-options" hidden>
-            <div class="options-heading">
-              <div>
-                <span class="options-kicker">Executado</span>
-                <h3 id="executedOptionsTitle">Dados para calcular a profundidade</h3>
-              </div>
-              <button id="cancelExecutedOptions" class="options-close" type="button" aria-label="Fechar">×</button>
-            </div>
-            <p id="executedOptionsHint">A cota de topo vem do arquivo REALIZADO.txt.</p>
-            <fieldset id="executedExportModeField" class="field choice-field">
-              <legend id="executedExportModeLegend">Formato de exportação</legend>
-              <label><input type="radio" name="rdExportMode" value="with_depth" checked /> <span id="executedExportWithDepthLabel">Com profundidade</span></label>
-              <label><input type="radio" name="rdExportMode" value="without_depth" /> <span id="executedExportWithoutDepthLabel">Sem profundidade (somente colunas)</span></label>
-            </fieldset>
-            <div id="executedDepthFields" class="options-grid">
-              <label class="field">
-                <span id="toeElevationLabel">Cota do pé (m)</span>
-                <input id="toeElevationInput" type="number" step="any" required />
-              </label>
-              <fieldset class="field choice-field">
-                <legend id="subdrillingLegend">Terá subfuração?</legend>
-                <label><input type="radio" name="subdrilling" value="no" checked /> <span id="subdrillingNoLabel">Não</span></label>
-                <label><input type="radio" name="subdrilling" value="yes" /> <span id="subdrillingYesLabel">Sim</span></label>
+            <form id="executedOptions" class="options" hidden>
+              <h3 id="executedOptionsTitle" class="sr-only">Dados para calcular a profundidade</h3>
+              <p id="executedOptionsHint" class="sr-only">A cota de topo vem do arquivo REALIZADO.txt.</p>
+              <button id="cancelExecutedOptions" class="options-close" type="button" aria-label="Fechar">&times;</button>
+              <fieldset id="executedExportModeField" class="choice-field">
+                <legend id="executedExportModeLegend" class="sr-only">Formato de exportação</legend>
+                <div class="choice-row">
+                  <label class="choice"><input type="radio" name="rdExportMode" value="with_depth" checked /> <span id="executedExportWithDepthLabel">Com profundidade</span></label>
+                  <label class="choice"><input type="radio" name="rdExportMode" value="without_depth" /> <span id="executedExportWithoutDepthLabel">Sem profundidade (somente colunas)</span></label>
+                </div>
               </fieldset>
-              <label id="subdrillingValueField" class="field" hidden>
-                <span id="subdrillingValueLabel">Subfuração (m)</span>
-                <input id="subdrillingValueInput" type="number" min="0" step="any" />
-              </label>
-            </div>
-            <p id="depthFormula" class="formula">Profundidade = cota de topo − cota do pé + subfuração</p>
-            <p id="columnsOnlyHint" class="formula" hidden>A saída terá somente ID, Y, X e Z; a profundidade não será calculada.</p>
-            <div class="options-actions">
-              <button id="cancelExecutedOptionsSecondary" class="secondary" type="button">Cancelar</button>
-              <button id="confirmExecutedOptions" class="primary" type="submit">Calcular e organizar</button>
-            </div>
-            <p id="executedOptionsError" class="form-error" role="alert" hidden></p>
-          </form>
-
-          <form id="unplannedOptions" class="executed-options" hidden>
-            <div class="options-heading">
-              <div>
-                <span id="unplannedOptionsKicker" class="options-kicker">Furos Added</span>
-                <h3 id="unplannedOptionsTitle">Dados para calcular a profundidade</h3>
+              <div id="executedDepthFields" class="options-grid">
+                <label class="field">
+                  <span id="toeElevationLabel">Cota do pé (m)</span>
+                  <input id="toeElevationInput" type="number" step="any" required />
+                </label>
+                <fieldset class="choice-field">
+                  <legend id="subdrillingLegend">Terá subfuração?</legend>
+                  <div class="choice-row">
+                    <label class="choice"><input type="radio" name="subdrilling" value="no" checked /> <span id="subdrillingNoLabel">Não</span></label>
+                    <label class="choice"><input type="radio" name="subdrilling" value="yes" /> <span id="subdrillingYesLabel">Sim</span></label>
+                  </div>
+                </fieldset>
+                <label id="subdrillingValueField" class="field" hidden>
+                  <span id="subdrillingValueLabel">Subfuração (m)</span>
+                  <input id="subdrillingValueInput" type="number" min="0" step="any" />
+                </label>
               </div>
-              <button id="unplannedOptionsClose" class="options-close" type="button" aria-label="Cancelar">&times;</button>
-            </div>
-            <p id="unplannedOptionsHint">Informe a cota do p&eacute; e a subfura&ccedil;&atilde;o usada nos furos Added.</p>
-            <p id="unplannedToeSuggestion" class="pitdev-toe-suggestion" hidden></p>
-            <div class="options-grid">
-              <label class="field">
-                <span id="unplannedToeElevationLabel">Cota do p&eacute; (m)</span>
-                <input id="unplannedToeElevationInput" type="number" min="0.001" step="any" required />
-              </label>
-              <label class="field">
-                <span id="unplannedSubdrillingLabel">Subfura&ccedil;&atilde;o (m)</span>
-                <input id="unplannedSubdrillingInput" type="number" min="0" step="any" required />
-              </label>
-            </div>
-            <p id="unplannedDepthFormula" class="formula">Profundidade = Z_RD &minus; cota do p&eacute; + subfura&ccedil;&atilde;o</p>
-            <div class="options-actions">
-              <button id="unplannedOptionsCancel" class="secondary" type="button">Cancelar</button>
-              <button id="unplannedOptionsSubmit" class="primary" type="submit">Calcular e continuar</button>
-            </div>
-            <p id="unplannedOptionsError" class="form-error" role="alert" hidden></p>
-          </form>
+              <p id="depthFormula" class="sr-only">Profundidade = cota de topo − cota do pé + subfuração</p>
+              <p id="columnsOnlyHint" class="sr-only" hidden>A saída terá somente ID, Y, X e Z; a profundidade não será calculada.</p>
+              <div class="options-actions">
+                <button id="cancelExecutedOptionsSecondary" class="secondary" type="button">Cancelar</button>
+                <button id="confirmExecutedOptions" class="primary" type="submit">Calcular e organizar</button>
+              </div>
+              <p id="executedOptionsError" class="form-error" role="alert" hidden></p>
+            </form>
 
-          <div class="status" id="statusBox" data-tone="idle" role="status" aria-live="polite" aria-busy="false">
-            <span class="status-dot"></span>
-            <p id="statusText">Anexe o planejado para começar.</p>
-          </div>
-          <div class="rd-warnings" id="rdWarningsBox" hidden>
-            <p id="rdWarningsTitle" class="rd-warnings-title"></p>
-            <ul id="rdWarningsList"></ul>
-            <p id="rdWarningsMore" class="rd-warnings-more" hidden></p>
+            <form id="unplannedOptions" class="options" hidden>
+              <h3 id="unplannedOptionsTitle" class="sr-only">Dados para calcular a profundidade</h3>
+              <span id="unplannedOptionsKicker" class="sr-only">Furos Added</span>
+              <p id="unplannedOptionsHint" class="sr-only">Informe a cota do pé e a subfuração usada nos furos Added.</p>
+              <button id="unplannedOptionsClose" class="options-close" type="button" aria-label="Cancelar">&times;</button>
+              <p id="unplannedToeSuggestion" class="pitdev-toe-suggestion" hidden></p>
+              <div class="options-grid">
+                <label class="field">
+                  <span id="unplannedToeElevationLabel">Cota do pé (m)</span>
+                  <input id="unplannedToeElevationInput" type="number" min="0.001" step="any" required />
+                </label>
+                <label class="field">
+                  <span id="unplannedSubdrillingLabel">Subfuração (m)</span>
+                  <input id="unplannedSubdrillingInput" type="number" min="0" step="any" required />
+                </label>
+              </div>
+              <p id="unplannedDepthFormula" class="sr-only">Depth = Z_RD − cota do pé + subfuração</p>
+              <div class="options-actions">
+                <button id="unplannedOptionsCancel" class="secondary" type="button">Cancelar</button>
+                <button id="unplannedOptionsSubmit" class="primary" type="submit">Calcular e continuar</button>
+              </div>
+              <p id="unplannedOptionsError" class="form-error" role="alert" hidden></p>
+            </form>
+
+            <div class="status" id="statusBox" data-tone="idle" role="status" aria-live="polite" aria-busy="false">
+              <span class="status-dot"></span>
+              <p id="statusText">Anexe o planejado para começar.</p>
+            </div>
+            <div class="rd-warnings" id="rdWarningsBox" hidden>
+              <p id="rdWarningsTitle" class="rd-warnings-title"></p>
+              <ul id="rdWarningsList"></ul>
+              <p id="rdWarningsMore" class="rd-warnings-more" hidden></p>
+            </div>
           </div>
         </section>
 
-        <aside class="panel summary-panel" aria-labelledby="summaryTitle" hidden>
-          <div class="panel-header">
-            <div>
-              <span id="summaryKicker" class="panel-kicker">Saída</span>
-              <h2 id="summaryTitle">Resumo</h2>
+        <!-- 02 · O-PitDev -->
+        <section class="module pitdev-panel" aria-labelledby="pitdevTitle">
+          <header class="module-head">
+            <span class="module-index">02</span>
+            <h2 id="pitdevTitle" class="module-title">Consolidação O-PitDev</h2>
+            <svg class="module-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="2" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" /></svg>
+          </header>
+          <div class="module-body">
+            <p id="pitdevHint" class="sr-only">Levantamento + plano ou somente levantamento.</p>
+            <div class="upload-grid">
+              <label class="dropzone" id="pitdevFieldDropzone" for="pitdevFieldFile">
+                <input id="pitdevFieldFile" class="visually-hidden-input" type="file" accept=".csv,.txt" aria-labelledby="pitdevFieldFileLabel pitdevFieldFileName" aria-describedby="pitdevFieldFileHint" />
+                <svg class="dropzone-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></svg>
+                <span id="pitdevFieldFileLabel" class="dropzone-label">Levantamento de campo</span>
+                <strong id="pitdevFieldFileName">Nenhum arquivo selecionado</strong>
+                <small id="pitdevFieldFileHint" class="sr-only">CSV/TXT · ID, Y, X, Z</small>
+              </label>
+
+              <label class="dropzone" id="pitdevPlanDropzone" for="pitdevPlanFile">
+                <input id="pitdevPlanFile" class="visually-hidden-input" type="file" accept=".xlsx" aria-labelledby="pitdevPlanFileLabel pitdevPlanFileName" aria-describedby="pitdevPlanFileHint" />
+                <svg class="dropzone-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></svg>
+                <span id="pitdevPlanFileLabel" class="dropzone-label">Plano planejado</span>
+                <strong id="pitdevPlanFileName">Nenhum arquivo selecionado</strong>
+                <small id="pitdevPlanFileHint" class="sr-only">XLSX · diâmetro, azimute, dip, profundidade e Z Toe</small>
+              </label>
             </div>
-          </div>
-          <p id="summaryEmpty" class="summary-empty">Nenhuma saída gerada.</p>
-          <div id="summaryCards" class="summary-grid"></div>
-          <details class="log-block">
-            <summary class="log-head">
-              <span id="detailsTitle">Log técnico</span>
-              <span id="detailsBadge">JSON</span>
-            </summary>
-            <pre id="logOutput">Aguardando arquivos...</pre>
-          </details>
-        </aside>
-      </main>
 
-      <details class="panel plan-merge-panel">
-        <summary class="pitdev-summary plan-merge-summary">
-          <div class="pitdev-summary-main">
-            <span class="section-code">CSV</span>
-            <h2 id="planMergeTitle">Juntar projetos de desmonte</h2>
-            <p id="planMergeHint">Combine planos CSV e escolha a ordem de cada um.</p>
-          </div>
-        </summary>
-        <div class="pitdev-content plan-merge-content">
-          <label class="dropzone plan-merge-dropzone" id="planMergeDropzone" for="planMergeFiles">
-            <input id="planMergeFiles" class="visually-hidden-input" type="file" accept=".csv" multiple aria-labelledby="planMergeFileLabel planMergeFileName" aria-describedby="planMergeFileHint" />
-            <span id="planMergeFileLabel" class="dropzone-label">Planos CSV</span>
-            <strong id="planMergeFileName">Nenhum arquivo selecionado</strong>
-            <small id="planMergeFileHint">Selecione ou arraste dois ou mais arquivos CSV.</small>
-          </label>
-
-          <div class="plan-merge-order">
-            <div class="plan-merge-order-heading">
-              <h3 id="planMergeOrderTitle">Ordem dos planos</h3>
-              <p id="planMergeOrderHint">Use os controles para definir Plano 1, Plano 2 e seguintes. Só a coluna Number muda.</p>
+            <div class="actions actions--pair">
+              <button id="pitdevGenerateBtn" class="primary" type="button" disabled>Consolidar O-PitDev</button>
+              <button id="pitdevFieldOnlyBtn" class="secondary" type="button" disabled>Organizar somente o levantado</button>
             </div>
-            <ol id="planMergeList" class="plan-merge-list" aria-labelledby="planMergeOrderTitle"></ol>
+            <a id="pitdevDownloadLink" class="secondary" hidden>Baixar CONSOLIDACAO_PROJETO_O-PITDEV.xlsx</a>
+            <p id="pitdevFieldOnlyHint" class="sr-only">Gera ID, Y, X e Z na ordem do CSV.</p>
+
+            <form id="pitdevOptions" class="options" hidden>
+              <span id="pitdevOptionsKicker" class="sr-only">Furos auxiliares</span>
+              <h3 id="pitdevOptionsTitle" class="sr-only">Parâmetros dos auxiliares</h3>
+              <p id="pitdevOptionsHint" class="sr-only">Informe os dados usados somente nesses furos.</p>
+              <p id="pitdevToeSuggestion" class="pitdev-toe-suggestion" hidden></p>
+              <div class="options-grid">
+                <label class="field"><span id="pitdevToeElevationLabel">Cota do pé do projeto (m)</span><input id="pitdevToeElevationInput" type="number" min="0.001" step="any" required /></label>
+                <label class="field"><span id="pitdevSubdrillingLabel">Subfuração (m)</span><input id="pitdevSubdrillingValueInput" type="number" min="0" step="any" value="0" /></label>
+              </div>
+              <p id="pitdevFormula" class="sr-only">Profundidade auxiliar = Z − cota do pé + subfuração</p>
+              <div class="options-actions"><button id="pitdevOptionsSubmit" class="primary" type="submit">Calcular e consolidar</button></div>
+              <p id="pitdevOptionsError" class="form-error" role="alert" hidden></p>
+            </form>
+
+            <div class="status" id="pitdevStatusBox" data-tone="idle" role="status" aria-live="polite" aria-busy="false">
+              <span class="status-dot"></span>
+              <p id="pitdevStatusText">Anexe o levantamento de campo e o plano de perfuração planejado.</p>
+            </div>
+
+            <div id="pitdevSummaryCards" class="summary-grid"></div>
+            <details class="log-block">
+              <summary class="log-head">
+                <span id="pitdevDetailsTitle">Log técnico</span>
+                <span id="pitdevDetailsBadge">JSON</span>
+              </summary>
+              <pre id="pitdevLogOutput">Aguardando os dois arquivos...</pre>
+            </details>
           </div>
+        </section>
 
-          <div class="actions plan-merge-actions">
-            <button id="planMergeGenerateBtn" class="primary" type="button" disabled>Juntar planos</button>
-            <a id="planMergeDownloadLink" class="secondary" hidden>Baixar PLANOS_DE_FUROS_COMBINADOS.csv</a>
+        <!-- 03 · Juntar projetos de desmonte (CSV) -->
+        <section class="module module--wide plan-merge-panel" aria-labelledby="planMergeTitle">
+          <header class="module-head">
+            <span class="module-index">03</span>
+            <h2 id="planMergeTitle" class="module-title">Juntar projetos de desmonte</h2>
+            <svg class="module-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" /></svg>
+          </header>
+          <div class="module-body">
+            <p id="planMergeHint" class="sr-only">Combine planos CSV e escolha a ordem de cada um.</p>
+            <div class="merge-grid">
+              <div class="merge-files">
+                <label class="dropzone dropzone--tall" id="planMergeDropzone" for="planMergeFiles">
+                  <input id="planMergeFiles" class="visually-hidden-input" type="file" accept=".csv" multiple aria-labelledby="planMergeFileLabel planMergeFileName" aria-describedby="planMergeFileHint" />
+                  <svg class="dropzone-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></svg>
+                  <span id="planMergeFileLabel" class="dropzone-label">Planos CSV</span>
+                  <strong id="planMergeFileName">Nenhum arquivo selecionado</strong>
+                  <small id="planMergeFileHint" class="sr-only">Selecione ou arraste dois ou mais arquivos CSV.</small>
+                </label>
+
+                <div class="actions">
+                  <button id="planMergeGenerateBtn" class="primary" type="button" disabled>Juntar planos</button>
+                  <a id="planMergeDownloadLink" class="secondary" hidden>Baixar PLANOS_DE_FUROS_COMBINADOS.csv</a>
+                </div>
+                <p id="planMergeSummary" class="plan-merge-result" hidden></p>
+                <div class="status" id="planMergeStatusBox" data-tone="idle" role="status" aria-live="polite" aria-busy="false">
+                  <span class="status-dot"></span>
+                  <p id="planMergeStatusText">Selecione pelo menos dois arquivos CSV.</p>
+                </div>
+              </div>
+
+              <div class="merge-order">
+                <h3 id="planMergeOrderTitle" class="sr-only">Ordem dos planos</h3>
+                <p id="planMergeOrderHint" class="sr-only">Use os controles para definir Plano 1, Plano 2 e seguintes. Só a coluna Number muda.</p>
+                <ol id="planMergeList" class="plan-merge-list" aria-labelledby="planMergeOrderTitle"></ol>
+              </div>
+            </div>
+
+            <details class="log-block">
+              <summary class="log-head">
+                <span id="planMergeLogTitle">Log da consolidação</span>
+                <span id="planMergeLogBadge">JSON</span>
+              </summary>
+              <pre id="planMergeLogOutput">Aguardando arquivos...</pre>
+            </details>
           </div>
-          <p id="planMergeSummary" class="plan-merge-result" hidden></p>
-          <div class="status" id="planMergeStatusBox" data-tone="idle" role="status" aria-live="polite" aria-busy="false">
-            <span class="status-dot"></span>
-            <p id="planMergeStatusText">Selecione pelo menos dois arquivos CSV.</p>
-          </div>
-          <details class="log-block plan-merge-log-block">
-            <summary class="log-head">
-              <span id="planMergeLogTitle">Log da consolidação</span>
-              <span id="planMergeLogBadge">JSON</span>
-            </summary>
-            <pre id="planMergeLogOutput">Aguardando arquivos...</pre>
-          </details>
-        </div>
-      </details>
+        </section>
+      </div>
 
-      <details class="panel pitdev-panel">
-        <summary class="pitdev-summary">
-          <div class="pitdev-summary-main">
-            <span class="section-code">O-PITDEV</span>
-            <h2 id="pitdevTitle">Consolidação O-PitDev</h2>
-            <p id="pitdevHint">Levantamento de campo + plano.</p>
-          </div>
-          <span id="pitdevToggleLabel" class="summary-toggle" aria-hidden="true">Abrir</span>
-        </summary>
-        <div class="pitdev-content">
+      <!-- Resumo da consolidação MVV + RD (aparece após a geração) -->
+      <aside class="panel summary-panel" aria-labelledby="summaryTitle" hidden>
+        <span id="summaryKicker" class="sr-only">Saída</span>
+        <h2 id="summaryTitle" class="sr-only">Resumo</h2>
+        <p id="summaryEmpty" class="sr-only">Nenhuma saída gerada.</p>
+        <div id="summaryCards" class="summary-grid"></div>
+        <details class="log-block">
+          <summary class="log-head">
+            <span id="detailsTitle">Log técnico</span>
+            <span id="detailsBadge">JSON</span>
+          </summary>
+          <pre id="logOutput">Aguardando arquivos...</pre>
+        </details>
+      </aside>
+    </main>
 
-        <div class="upload-grid">
-          <label class="dropzone" id="pitdevFieldDropzone" for="pitdevFieldFile">
-            <input id="pitdevFieldFile" class="visually-hidden-input" type="file" accept=".csv,.txt" aria-labelledby="pitdevFieldFileLabel pitdevFieldFileName" aria-describedby="pitdevFieldFileHint" />
-            <span id="pitdevFieldFileLabel" class="dropzone-label">Levantamento de campo</span>
-            <strong id="pitdevFieldFileName">Nenhum arquivo selecionado</strong>
-            <small id="pitdevFieldFileHint">CSV/TXT · ID, Y, X, Z</small>
-          </label>
-
-          <label class="dropzone" id="pitdevPlanDropzone" for="pitdevPlanFile">
-            <input id="pitdevPlanFile" class="visually-hidden-input" type="file" accept=".xlsx" aria-labelledby="pitdevPlanFileLabel pitdevPlanFileName" aria-describedby="pitdevPlanFileHint" />
-            <span id="pitdevPlanFileLabel" class="dropzone-label">Plano planejado</span>
-            <strong id="pitdevPlanFileName">Nenhum arquivo selecionado</strong>
-            <small id="pitdevPlanFileHint">XLSX · diâmetro, azimute, dip, profundidade e Z Toe</small>
-          </label>
-        </div>
-
-        <div class="actions pitdev-actions">
-          <button id="pitdevGenerateBtn" class="primary" type="button" disabled>Consolidar O-PitDev</button>
-          <button id="pitdevFieldOnlyBtn" class="secondary" type="button" disabled>Organizar somente o levantado</button>
-          <a id="pitdevDownloadLink" class="secondary" hidden>Baixar CONSOLIDACAO_PROJETO_O-PITDEV.xlsx</a>
-        </div>
-        <p id="pitdevFieldOnlyHint" class="pitdev-field-only-hint">Gera ID, Y, X e Z na ordem do CSV.</p>
-
-        <form id="pitdevOptions" class="executed-options" hidden>
-          <div class="options-heading"><div><span id="pitdevOptionsKicker" class="options-kicker">Furos auxiliares</span><h3 id="pitdevOptionsTitle">Parâmetros dos auxiliares</h3></div></div>
-          <p id="pitdevOptionsHint">Informe os dados usados somente nesses furos.</p>
-          <p id="pitdevToeSuggestion" class="pitdev-toe-suggestion" hidden></p>
-          <div class="options-grid">
-            <label class="field"><span id="pitdevToeElevationLabel">Cota do pé do projeto (m)</span><input id="pitdevToeElevationInput" type="number" min="0.001" step="any" required /></label>
-            <label class="field"><span id="pitdevSubdrillingLabel">Subfuração (m)</span><input id="pitdevSubdrillingValueInput" type="number" min="0" step="any" value="0" /></label>
-          </div>
-          <p id="pitdevFormula" class="formula">Profundidade auxiliar = Z − cota do pé + subfuração</p>
-          <div class="options-actions"><button id="pitdevOptionsSubmit" class="primary" type="submit">Calcular e consolidar</button></div>
-          <p id="pitdevOptionsError" class="form-error" role="alert" hidden></p>
-        </form>
-
-        <div class="status" id="pitdevStatusBox" data-tone="idle" role="status" aria-live="polite" aria-busy="false">
-          <span class="status-dot"></span>
-          <p id="pitdevStatusText">Anexe o levantamento de campo e o plano de perfuração planejado.</p>
-        </div>
-
-        <div class="pitdev-result-grid">
-          <div id="pitdevSummaryCards" class="summary-grid"></div>
-          <details class="log-block">
-            <summary class="log-head">
-              <span id="pitdevDetailsTitle">Log técnico</span>
-              <span id="pitdevDetailsBadge">JSON</span>
-            </summary>
-            <pre id="pitdevLogOutput">Aguardando os dois arquivos...</pre>
-          </details>
-        </div>
-        </div>
-      </details>
-    </div>
-
-    <script type="module" src="./main.js?v=20261022-rd-id-suffix-1"></script>
+    <script type="module" src="./main.js?v=20261116-modulos-visiveis-1"></script>
   </body>
 </html>

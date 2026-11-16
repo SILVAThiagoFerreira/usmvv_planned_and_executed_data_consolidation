@@ -2,7 +2,7 @@
 
 ## Sequencia
 
-1. `index.html` carrega a interface compacta; a ação principal fica visível, as saídas isoladas e o fluxo O-PitDev ficam recolhidos inicialmente e o log tecnico e expansivel.
+1. `index.html` mostra os módulos `01 · MVV + RD`, `02 · Consolidação O-PitDev` e `03 · Juntar projetos de desmonte` visíveis ao abrir; textos explicativos ficam com a classe `sr-only`; o log tecnico e expansivel.
 2. `main.js` inicia a aplicacao.
 3. `src/config.js` carrega `config.json`.
 4. O usuario anexa `PLANEJADO.xlsx` e `REALIZADO.txt`.

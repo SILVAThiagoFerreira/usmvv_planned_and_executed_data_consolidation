@@ -14,21 +14,24 @@ Tambem existe um fluxo RD-only para formatar apenas o executado em um workbook s
 - A troca de idioma altera apenas a interface da pagina, nao o workbook gerado.
 - O titulo exibido na area de trabalho e `Consolidação Plan./Exec. | US Vale Verde`.
 - A marca antiga nao aparece na interface.
-- A interface usa fundo branco, estilo minimalista e uma unica marca OpenBlast na barra superior.
+- A interface usa fundo branco, estilo minimalista e uma única marca Enaex na barra superior. O vermelho Enaex (`#e20613`) aparece apenas em ações primárias, marcadores de módulo e bordas de destaque.
 - O badge `Somente local` nao aparece na interface.
 - O botao principal em portugues exibe `Consolidar MVV + RD`.
-- As ações MVV-only e RD-only ficam dentro do detalhe recolhido `Outras saídas` e exibem `Organizar planejado` e `Organizar executado`.
+- As ações MVV-only e RD-only ficam visíveis no módulo `01 · MVV + RD` como `Organizar planejado` e `Organizar executado`.
 - O quadro O-PitDev exibe `Organizar somente o levantado` como ação independente do plano.
 - O subtitulo longo de validacao nao aparece na interface em portugues.
 - O fluxo em portugues exibe `PLANEJADO.xlsx` e `REALIZADO.txt` nos cartões de entrada.
-- Os uploads em portugues exibem `PLANEJADO.xlsx`, `REALIZADO.txt`, `Plano de perfuração` e `Coordenadas de topografia`.
+- Os cartões de upload exibem os rótulos `PLANEJADO.xlsx`, `REALIZADO.txt`, `Levantamento de campo`, `Plano planejado` e `Planos CSV`; as descrições de apoio ficam somente para leitores de tela.
 - O status inicial em portugues exibe `Anexe o planejado para começar.`.
 - Quando apenas o arquivo executado estiver carregado, o status deve indicar que o usuario pode organizar somente o executado.
-- O bloco principal em portugues usa `Arquivos de entrada`; o log tecnico fica em um detalhe expansivel.
+- Cada módulo tem título e não exibe bloco de instruções; o log tecnico fica em detalhe expansível.
 - O resumo fica oculto enquanto não há saída válida e aparece após a geração; em caso de erro, permanece disponível para o diagnóstico.
-- A seção `Outras saídas` inicia recolhida e reúne os fluxos MVV-only e RD-only.
+- Ao abrir a página, todos os módulos ficam visíveis: `01 · MVV + RD`, `02 · Consolidação O-PitDev` e `03 · Juntar projetos de desmonte`. Não existem seções recolhidas.
 - Os links de download permanecem ocultos ate que um workbook valido seja gerado.
-- O quadro O-PitDev inicia recolhido e pode ser expandido pelo usuario sem alterar o fluxo MVV/RD.
+- O módulo O-PitDev fica visível e não depende do fluxo MVV/RD.
+- Textos explicativos (subtítulos, dicas, fórmulas e títulos de seção) ficam fora da tela, com a classe `sr-only`. Ficam visíveis apenas títulos de módulo, rótulos de campo, botões, opções de cálculo, estado e avisos.
+- Em telas acima de 880 px, os módulos 01 e 02 ficam lado a lado e o módulo 03 ocupa a largura total; abaixo disso, os módulos empilham em uma coluna, sem rolagem horizontal.
+- A ordem dos planos CSV aparece somente depois que há arquivos selecionados; antes disso, a área de anexo ocupa a largura do módulo 03.
 - Os quatro seletores de arquivo e as ações de processamento permanecem focaveis por teclado, com nome e formato associados para tecnologia assistiva.
 - Os estados de processamento sao anunciados com `role`, `aria-live` e `aria-busy`; erros usam alerta explicito.
 - Parametros invalidos de furos auxiliares exibem mensagem no formulario e preservam os arquivos selecionados.

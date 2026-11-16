@@ -571,26 +571,33 @@ test('legacy branding is removed', () => {
   assert.equal(configText.includes(legacyEyebrow), false);
 });
 
-test('header band uses the Enaex white logo', async () => {
-  const { readFileSync } = await import('node:fs');
+test('header band uses the Enaex logo on a white bar', () => {
   const indexHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const styles = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
   assert.match(indexHtml, /class="enaex-band"/);
-  assert.match(indexHtml, /src="\.\/assets\/enaex-brasil-white\.png"/);
+  assert.match(indexHtml, /src="\.\/assets\/enaex-brasil\.png"/);
   assert.match(indexHtml, /alt="Enaex Brasil"/);
+  assert.match(styles, /\.enaex-band\s*\{[^}]*background: var\(--white\)/);
+  assert.match(styles, /border-bottom: 3px solid var\(--red\)/);
 });
 
-test('compact interface keeps downloads hidden until a workbook exists', () => {
+test('module screen shows every module visible and keeps downloads hidden until a workbook exists', () => {
   const indexHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const styles = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
 
-  assert.equal((indexHtml.match(/enaex-brasil-white\.png/g) || []).length, 1);
-  assert.match(indexHtml, /<details id="secondaryActions" class="secondary-actions"/);
-  assert.match(indexHtml, /<details class="panel pitdev-panel">/);
-  assert.match(indexHtml, /<details class="log-block">/);
+  assert.equal((indexHtml.match(/enaex-brasil\.png/g) || []).length, 1);
+  assert.doesNotMatch(indexHtml, /<details id="secondaryActions"/);
+  assert.doesNotMatch(indexHtml, /<details class="panel/);
+  assert.equal((indexHtml.match(/<section class="module/g) || []).length, 3);
+  assert.match(indexHtml, /<h2 id="mvvModuleTitle" class="module-title">MVV \+ RD<\/h2>/);
+  assert.match(indexHtml, /<section class="module pitdev-panel"/);
+  assert.match(indexHtml, /<section class="module module--wide plan-merge-panel"/);
+  assert.match(indexHtml, /id="mvvOnlyBtn" class="secondary" type="button" disabled/);
+  assert.match(indexHtml, /id="rdOnlyBtn" class="secondary" type="button" disabled/);
+  assert.match(indexHtml, /id="pitdevFieldOnlyBtn" class="secondary" type="button" disabled/);
   assert.match(indexHtml, /id="downloadLink" class="secondary" hidden/);
   assert.match(indexHtml, /id="pitdevDownloadLink" class="secondary" hidden/);
-  assert.match(indexHtml, /id="pitdevFieldOnlyBtn" class="secondary" type="button" disabled/);
-  assert.match(indexHtml, /id="pitdevFieldOnlyHint" class="pitdev-field-only-hint"/);
+  assert.match(indexHtml, /id="planMergeDownloadLink" class="secondary" hidden/);
   assert.match(indexHtml, /id="pitdevToeSuggestion" class="pitdev-toe-suggestion" hidden/);
   assert.match(indexHtml, /id="mvvFile" class="visually-hidden-input"/);
   assert.match(indexHtml, /id="statusBox" data-tone="idle" role="status" aria-live="polite"/);
@@ -600,8 +607,25 @@ test('compact interface keeps downloads hidden until a workbook exists', () => {
   assert.match(indexHtml, /id="executedDepthFields" class="options-grid"/);
   assert.match(styles, /\[hidden\]\s*\{\s*display:\s*none !important;/);
   assert.match(styles, /\.visually-hidden-input\s*\{/);
-  assert.match(styles, /\.secondary-actions__body\s*\{\s*display: grid;/);
+  assert.match(styles, /\.sr-only\s*\{/);
   assert.match(styles, /\.summary-panel\[hidden\]\s*\{/);
+});
+
+test('explanatory hints stay screen-reader only and the page script finds every element it reads', () => {
+  const indexHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const appJs = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const hintIds = ['pitdevHint', 'planMergeHint', 'planMergeOrderHint', 'executedOptionsHint', 'unplannedOptionsHint', 'pitdevOptionsHint', 'pitdevFieldOnlyHint', 'depthFormula', 'pitdevFormula', 'unplannedDepthFormula', 'columnsOnlyHint', 'mvvFileHint', 'rdFileHint', 'pitdevFieldFileHint', 'pitdevPlanFileHint', 'planMergeFileHint', 'summaryEmpty'];
+  for (const id of hintIds) {
+    const tag = indexHtml.match(new RegExp(`<[a-z0-9]+ [^>]*id="${id}"[^>]*>`));
+    assert.ok(tag, `missing element ${id}`);
+    assert.match(tag[0], /class="[^"]*\bsr-only\b/, `${id} must be screen-reader only`);
+  }
+  const scriptIds = new Set([...appJs.matchAll(/qs\('([A-Za-z0-9_-]+)'\)/g)].map((match) => match[1]));
+  const htmlIds = new Set([...indexHtml.matchAll(/id="([^"]+)"/g)].map((match) => match[1]));
+  assert.deepEqual([...scriptIds].filter((id) => !htmlIds.has(id)), []);
+  for (const language of Object.values(projectConfig.ui.languages)) {
+    assert.equal(typeof language.module_mvv_title, 'string');
+  }
 });
 
 test('plan CSV parser supports escaped quotes, quoted delimiters and embedded line breaks', () => {
@@ -670,7 +694,7 @@ test('plan CSV validation rejects incompatible headers, malformed IDs and collis
 
 test('CSV plan merge UI and configuration expose ordered multi-file import and the download contract', () => {
   const indexHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const cacheToken = '20261001-csv-plan-merge-2';
+  const cacheToken = '20261116-modulos-visiveis-1';
 
   assert.equal(projectConfig.files.plan_merge.accept, '.csv');
   assert.equal(projectConfig.plan_merge.number_header, 'Number');
@@ -687,7 +711,7 @@ test('CSV plan merge UI and configuration expose ordered multi-file import and t
     assert.equal(typeof language.errors.plan_merge_duplicate_number, 'string');
   }
   assert.match(indexHtml, /id="planMergeFiles"[^>]*multiple/);
-  assert.match(indexHtml, /id="planMergeTitle">Juntar projetos de desmonte<\/h2>/);
+  assert.match(indexHtml, /id="planMergeTitle" class="module-title">Juntar projetos de desmonte<\/h2>/);
   assert.match(indexHtml, /id="planMergeList"/);
   assert.match(indexHtml, /id="planMergeDownloadLink" class="secondary" hidden/);
   assert.match(indexHtml, new RegExp(cacheToken));
