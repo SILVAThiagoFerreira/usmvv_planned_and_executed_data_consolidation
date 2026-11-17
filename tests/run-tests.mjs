@@ -218,7 +218,7 @@ test('config exposes localized ui packs', () => {
   assert.deepEqual(Object.keys(projectConfig.ui.languages), ['pt', 'en', 'zh']);
   assert.equal(projectConfig.matching.unplanned_import.default_subdrilling, 0);
   assert.equal(projectConfig.ui.languages.pt.language_label, 'Idioma');
-  assert.equal(projectConfig.ui.languages.pt.hubbar_title, 'Consolidação Plan./Exec. | US Vale Verde');
+  assert.equal(projectConfig.ui.languages.pt.hubbar_title, 'Consolidação Plan./Exec.');
   assert.equal(projectConfig.ui.languages.en.primary_action, 'Consolidate MVV + RD');
   assert.equal(projectConfig.ui.languages.zh.primary_action, '整合 MVV + RD');
   assert.equal(projectConfig.ui.languages.pt.app_subtitle, '');
@@ -571,21 +571,23 @@ test('legacy branding is removed', () => {
   assert.equal(configText.includes(legacyEyebrow), false);
 });
 
-test('header band uses the Enaex logo on a white bar', () => {
+test('header band follows the dark Enaex standard with white logo, title and unit', () => {
   const indexHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const styles = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
   assert.match(indexHtml, /class="enaex-band"/);
-  assert.match(indexHtml, /src="\.\/assets\/enaex-brasil\.png"/);
+  assert.match(indexHtml, /src="\.\/assets\/enaex-brasil-white\.png"/);
   assert.match(indexHtml, /alt="Enaex Brasil"/);
-  assert.match(styles, /\.enaex-band\s*\{[^}]*background: var\(--white\)/);
-  assert.match(styles, /border-bottom: 3px solid var\(--red\)/);
+  assert.match(indexHtml, /class="enaex-band__unit">US Vale Verde</);
+  assert.equal((indexHtml.match(/enaex-brasil(-white)?\.png/g) || []).length, 1);
+  assert.match(styles, /\.enaex-band\s*\{[^}]*background: #3a434b/);
+  assert.match(styles, /border-bottom: 3px solid #e20613/);
 });
 
 test('module screen shows every module visible and keeps downloads hidden until a workbook exists', () => {
   const indexHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const styles = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
 
-  assert.equal((indexHtml.match(/enaex-brasil\.png/g) || []).length, 1);
+  assert.equal((indexHtml.match(/enaex-brasil(-white)?\.png/g) || []).length, 1);
   assert.doesNotMatch(indexHtml, /<details id="secondaryActions"/);
   assert.doesNotMatch(indexHtml, /<details class="panel/);
   assert.equal((indexHtml.match(/<section class="module/g) || []).length, 3);
