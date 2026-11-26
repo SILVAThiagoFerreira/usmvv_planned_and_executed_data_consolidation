@@ -16,6 +16,7 @@
 - [ ] O usuario consegue organizar somente o levantamento do O-PitDev sem anexar plano.
 - [ ] Sem cota do pé, o levantamento organizado contém somente `ID`, `Y`, `X` e `Z`.
 - [ ] Com cota do pé, o levantamento organizado contém `z_toe`, `subfuracao` (0 quando vazia) e `profundidade` calculada.
+- [ ] Ao anexar o plano, o formulário do levantado vem com a moda de `Z Toe` e de `Sub Drill`, e o usuário consegue alterar os dois valores.
 - [ ] O workbook de levantamento possui `ID`, `Y`, `X`, `Z` na ordem original e log de origem.
 - [ ] O plano O-PitDev valida a coluna `Z Toe` e sugere sua moda como cota do pé dos auxiliares.
 - [ ] O usuario consegue editar a cota sugerida antes de consolidar.

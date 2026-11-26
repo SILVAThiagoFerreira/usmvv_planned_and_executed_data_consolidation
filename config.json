@@ -199,10 +199,15 @@
       "azimuth": ["Azimuth", "Azimute"],
       "angle": ["Angulo", "Ângulo", "Dip", "Inclination", "Inclinação"],
       "depth": ["Depth", "Profundidade"],
-      "z_toe": ["Z Toe"]
+      "z_toe": ["Z Toe"],
+      "subdrill": ["Sub Drill", "Subdrill", "Subfuração", "Subfuracao"]
     },
     "toe_suggestion": {
       "source_field": "z_toe",
+      "tie_break": "first_valid_in_document"
+    },
+    "subdrill_suggestion": {
+      "source_field": "subdrill",
       "tie_break": "first_valid_in_document"
     },
     "angle_reference_degrees": 90
@@ -463,6 +468,11 @@
         "pitdev_field_only_formula": "Profundidade = Z − cota do pé + subfuração. Subfuração vazia = 0.",
         "pitdev_field_only_submit": "Organizar levantado",
         "pitdev_field_only_options_invalid": "Cota do pé deve ser maior que zero (ou vazia) e subfuração deve ser zero ou maior (ou vazia). A profundidade calculada deve ser maior que zero.",
+        "pitdev_field_only_suggestion": "Sugestão do plano: {parts}. Você pode alterar antes de organizar.",
+        "pitdev_field_only_suggestion_toe": "pé {value} m ({frequency} de {validCount} valores de {column})",
+        "pitdev_field_only_suggestion_sub": "subfuração {value} m ({frequency} de {validCount} valores de {column})",
+        "pitdev_field_only_suggestion_sub_missing": "subfuração: coluna Sub Drill ausente ou sem valores no plano (usa 0)",
+        "pitdev_field_only_suggestion_unavailable": "Sugestão do plano indisponível: {error}",
         "module_mvv_title": "MVV + RD",
         "plan_merge_title": "Juntar projetos de desmonte",
         "plan_merge_hint": "Combine planos CSV de perfuração na ordem escolhida.",
@@ -648,6 +658,11 @@
         "pitdev_field_only_formula": "Depth = Z − toe elevation + subdrilling. Empty subdrilling = 0.",
         "pitdev_field_only_submit": "Organize survey",
         "pitdev_field_only_options_invalid": "Toe elevation must be greater than zero (or empty) and subdrilling must be zero or greater (or empty). The calculated depth must also be greater than zero.",
+        "pitdev_field_only_suggestion": "Plan suggestion: {parts}. You can change it before organizing.",
+        "pitdev_field_only_suggestion_toe": "toe {value} m ({frequency} of {validCount} values in {column})",
+        "pitdev_field_only_suggestion_sub": "subdrilling {value} m ({frequency} of {validCount} values in {column})",
+        "pitdev_field_only_suggestion_sub_missing": "subdrilling: Sub Drill column missing or empty in the plan (uses 0)",
+        "pitdev_field_only_suggestion_unavailable": "Plan suggestion unavailable: {error}",
         "module_mvv_title": "MVV + RD",
         "plan_merge_title": "Merge drill plans",
         "plan_merge_hint": "Combine drilling plan CSV files in the order you choose.",
@@ -833,6 +848,11 @@
         "pitdev_field_only_formula": "深度 = Z − 孔底标高 + 超深。超深留空时为 0。",
         "pitdev_field_only_submit": "整理现场测量",
         "pitdev_field_only_options_invalid": "孔底标高必须大于零（或留空），超深必须大于或等于零（或留空）。计算出的深度也必须大于零。",
+        "pitdev_field_only_suggestion": "计划建议：{parts}。整理前可修改。",
+        "pitdev_field_only_suggestion_toe": "孔底标高 {value} 米（{validCount} 个有效值中出现 {frequency} 次，列 {column}）",
+        "pitdev_field_only_suggestion_sub": "超深 {value} 米（{validCount} 个有效值中出现 {frequency} 次，列 {column}）",
+        "pitdev_field_only_suggestion_sub_missing": "超深：计划中缺少 Sub Drill 列或无有效值（使用 0）",
+        "pitdev_field_only_suggestion_unavailable": "计划建议不可用：{error}",
         "module_mvv_title": "MVV + RD",
         "plan_merge_title": "合并钻孔计划",
         "plan_merge_hint": "按您选择的顺序合并钻孔计划 CSV。",

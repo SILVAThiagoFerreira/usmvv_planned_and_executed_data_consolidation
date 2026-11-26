@@ -1,4 +1,4 @@
-import { asText, compareHoleKeys, dipNumber, firstNonBlank, getPitdevFieldPositions, normalizeHoleKey, normalizeIdValue, optionalNumber, prefixFromId, toNumber } from './utils.js?v=20261126-field-only-toe-1';
+import { asText, compareHoleKeys, dipNumber, firstNonBlank, isBlank, getPitdevFieldPositions, normalizeHoleKey, normalizeIdValue, optionalNumber, prefixFromId, toNumber } from './utils.js?v=20261126-field-only-toe-1';
 
 export function buildMvvRows(rawMvv, config, validation) {
   const indexMap = validation.indexMap;
@@ -430,6 +430,55 @@ export function suggestPitdevToeElevation(rawPlan, planValidation, config) {
     validCount,
     distinctValueCount: frequencies.size,
     sourceField,
+    sourceColumn,
+    tieBreak: suggestionConfig.tie_break,
+  };
+}
+
+// Moda da coluna Sub Drill do plano (linhas em branco são ignoradas).
+// Retorna null quando o plano não tem a coluna ou não tem valores preenchidos.
+export function suggestPitdevSubdrilling(rawPlan, planValidation, config) {
+  const suggestionConfig = config?.pitdev?.subdrill_suggestion;
+  if (!suggestionConfig) {
+    throw new Error('Configuração inválida: pitdev.subdrill_suggestion');
+  }
+  if (suggestionConfig.tie_break !== 'first_valid_in_document') {
+    throw new Error(`Configuração inválida: desempate da sugestão de subfuração (${suggestionConfig.tie_break || 'ausente'})`);
+  }
+  const sourcePosition = planValidation?.subdrillColumn;
+  if (!Number.isInteger(sourcePosition)) return null;
+
+  const sourceColumn = asText(rawPlan.headers?.[sourcePosition]) || suggestionConfig.source_field;
+  const frequencies = new Map();
+  let validCount = 0;
+
+  for (const row of rawPlan.rows) {
+    if (row.blank || isBlank(row.values[sourcePosition])) continue;
+    const value = toNumber(row.values[sourcePosition], `Plano linha ${row.sourceRow}`, sourceColumn);
+    const current = frequencies.get(value);
+    if (current) {
+      current.frequency += 1;
+    } else {
+      frequencies.set(value, { value, frequency: 1, firstIndex: validCount });
+    }
+    validCount += 1;
+  }
+
+  if (!frequencies.size) return null;
+
+  const selected = [...frequencies.values()].reduce((best, candidate) => {
+    if (!best) return candidate;
+    if (candidate.frequency > best.frequency) return candidate;
+    if (candidate.frequency === best.frequency && candidate.firstIndex < best.firstIndex) return candidate;
+    return best;
+  }, null);
+
+  return {
+    value: selected.value,
+    frequency: selected.frequency,
+    validCount,
+    distinctValueCount: frequencies.size,
+    sourceField: suggestionConfig.source_field,
     sourceColumn,
     tieBreak: suggestionConfig.tie_break,
   };

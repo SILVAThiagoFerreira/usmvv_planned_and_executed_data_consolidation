@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { buildConsolidatedRows, buildMvvPlanRows, buildPitdevFieldOnlyRows, buildPitdevRows, buildRdIdWarnings, buildRdOnlyRows, buildRdRows, buildRdSkippedWarnings, deduplicateRdRows, partitionImportableHoleRows, suggestPitdevToeElevation } from '../src/processor.js';
+import { buildConsolidatedRows, buildMvvPlanRows, buildPitdevFieldOnlyRows, buildPitdevRows, buildRdIdWarnings, buildRdOnlyRows, buildRdRows, buildRdSkippedWarnings, deduplicateRdRows, partitionImportableHoleRows, suggestPitdevSubdrilling, suggestPitdevToeElevation } from '../src/processor.js';
 import { detectMvvWorkbookProfile, validateMvvPlanSource, validatePitdevFieldOnlyOptions, validatePitdevPlanSource, validateRdSource } from '../src/validator.js';
 import { readRdFile } from '../src/reader.js';
 import { getNumericFormatForHeader } from '../src/writer.js';
@@ -657,6 +657,80 @@ test('O-PitDev field survey rejects a calculated depth that is not greater than 
     () => buildPitdevFieldOnlyRows(field, { rowCount: 1 }, config, { toeElevation: 190, subdrilling: 0 }),
     /profundidade calculada deve ser maior que zero/,
   );
+});
+
+test('O-PitDev suggests the most frequent Sub Drill, skips blanks and keeps the first value on a tie', () => {
+  const suggestionConfig = {
+    pitdev: {
+      subdrill_suggestion: {
+        source_field: 'subdrill',
+        tie_break: 'first_valid_in_document',
+      },
+    },
+  };
+  const rawPlan = {
+    headers: ['ID', 'Sub Drill'],
+    rows: [
+      { sourceRow: 2, blank: false, values: [1, 1] },
+      { sourceRow: 3, blank: false, values: [2, ''] },
+      { sourceRow: 4, blank: false, values: [3, 2] },
+      { sourceRow: 5, blank: false, values: [4, 1] },
+      { sourceRow: 6, blank: false, values: [5, 2] },
+    ],
+  };
+
+  const suggestion = suggestPitdevSubdrilling(rawPlan, { subdrillColumn: 1 }, suggestionConfig);
+
+  assert.deepEqual(suggestion, {
+    value: 1,
+    frequency: 2,
+    validCount: 4,
+    distinctValueCount: 2,
+    sourceField: 'subdrill',
+    sourceColumn: 'Sub Drill',
+    tieBreak: 'first_valid_in_document',
+  });
+});
+
+test('O-PitDev Sub Drill suggestion is absent when the plan has no such column or no filled values', () => {
+  const suggestionConfig = { pitdev: { subdrill_suggestion: { source_field: 'subdrill', tie_break: 'first_valid_in_document' } } };
+  const rawPlan = {
+    headers: ['ID', 'Sub Drill'],
+    rows: [
+      { sourceRow: 2, blank: false, values: [1, ''] },
+    ],
+  };
+
+  assert.equal(suggestPitdevSubdrilling(rawPlan, { subdrillColumn: null }, suggestionConfig), null);
+  assert.equal(suggestPitdevSubdrilling(rawPlan, { subdrillColumn: 1 }, suggestionConfig), null);
+});
+
+test('O-PitDev plan validation reads Sub Drill as optional and rejects negative subdrilling', () => {
+  const headers = ['ID', 'Diameter', 'Azimuth', 'Dip', 'Depth', 'Z Toe', 'Sub Drill'];
+  const rawPlan = (subdrill) => ({
+    headers,
+    rows: [{ sourceRow: 2, blank: false, values: [717, 115, 90, 15, 12, 290, subdrill] }],
+  });
+
+  assert.equal(validatePitdevPlanSource(rawPlan(1), projectConfig).subdrillColumn, 6);
+  assert.throws(() => validatePitdevPlanSource(rawPlan(-1), projectConfig), /não pode ser negativa/);
+
+  const withoutSubdrill = { ...rawPlan(1), headers: headers.slice(0, 6) };
+  withoutSubdrill.rows = [{ sourceRow: 2, blank: false, values: [717, 115, 90, 15, 12, 290] }];
+  assert.equal(validatePitdevPlanSource(withoutSubdrill, projectConfig).subdrillColumn, null);
+});
+
+test('O-PitDev plan suggestion is configured for Sub Drill and every UI language', () => {
+  assert.deepEqual(projectConfig.pitdev.plan_columns.subdrill, ['Sub Drill', 'Subdrill', 'Subfuração', 'Subfuracao']);
+  assert.equal(projectConfig.pitdev.subdrill_suggestion.source_field, 'subdrill');
+  assert.equal(projectConfig.pitdev.subdrill_suggestion.tie_break, 'first_valid_in_document');
+  for (const language of Object.values(projectConfig.ui.languages)) {
+    for (const key of ['pitdev_field_only_suggestion', 'pitdev_field_only_suggestion_toe', 'pitdev_field_only_suggestion_sub', 'pitdev_field_only_suggestion_sub_missing', 'pitdev_field_only_suggestion_unavailable']) {
+      assert.equal(typeof language[key], 'string', key);
+      assert.notEqual(language[key].trim(), '', key);
+    }
+  }
+  assert.match(projectConfig.ui.languages.pt.pitdev_field_only_suggestion, /\{parts\}/);
 });
 
 test('legacy branding is removed', () => {

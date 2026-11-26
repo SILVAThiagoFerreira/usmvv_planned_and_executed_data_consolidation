@@ -267,6 +267,9 @@ export function validatePitdevPlanSource(rawPlan, config) {
     depth: resolveConfiguredHeader(indexMap, configured.depth, 'Profundidade'),
     [toeSuggestionField]: resolveConfiguredHeader(indexMap, configured[toeSuggestionField], 'Z Toe'),
   };
+  // Sub Drill é opcional no plano: sem a coluna, a sugestão de subfuração não é calculada.
+  const subdrillHeader = (configured.subdrill || []).find((candidate) => indexMap.has(candidate));
+  const subdrillColumn = subdrillHeader === undefined ? null : indexMap.get(subdrillHeader);
   const seen = new Set();
   let rowCount = 0;
 
@@ -274,6 +277,10 @@ export function validatePitdevPlanSource(rawPlan, config) {
     if (row.blank) continue;
     rowCount += 1;
     const context = `Plano linha ${row.sourceRow}`;
+    if (subdrillColumn !== null && !isBlank(row.values[subdrillColumn])) {
+      const subdrill = toNumber(row.values[subdrillColumn], context, 'subdrill');
+      if (subdrill < 0) throw new Error(`${context}: subfuração do plano não pode ser negativa`);
+    }
     const id = asText(row.values[columns.id]);
     if (!id) throw new Error(`${context}: missing ID`);
     const holeKey = normalizeHoleKey(id, []);
@@ -287,7 +294,7 @@ export function validatePitdevPlanSource(rawPlan, config) {
   }
 
   if (rowCount === 0) throw new Error('Plano de perfuração sem linhas validas');
-  return { rowCount, indexMap, columns, seenHoleKeys: seen };
+  return { rowCount, indexMap, columns, subdrillColumn, seenHoleKeys: seen };
 }
 
 function parseStrictOptionalNumber(value, label) {

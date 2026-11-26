@@ -1,6 +1,6 @@
 import { readMvvFile, readPitdevFieldFile, readPitdevPlanFile, readRdFile } from './reader.js?v=20261126-field-only-toe-1';
 import { validateMvvPlanSource, validateMvvSource, validatePitdevFieldOnlyOptions, validatePitdevFieldSource, validatePitdevPlanSource, validateRdSource } from './validator.js?v=20261126-field-only-toe-1';
-import { buildConsolidatedRows, buildMvvPlanRows, buildMvvRows, buildPitdevFieldOnlyRows, buildPitdevRows, buildRdIdWarnings, buildRdOnlyRows, buildRdRows, buildRdSkippedWarnings, deduplicateRdRows, partitionImportableHoleRows, resolveRdOnlyExportMode, suggestPitdevToeElevation } from './processor.js?v=20261126-field-only-toe-1';
+import { buildConsolidatedRows, buildMvvPlanRows, buildMvvRows, buildPitdevFieldOnlyRows, buildPitdevRows, buildRdIdWarnings, buildRdOnlyRows, buildRdRows, buildRdSkippedWarnings, deduplicateRdRows, partitionImportableHoleRows, resolveRdOnlyExportMode, suggestPitdevSubdrilling, suggestPitdevToeElevation } from './processor.js?v=20261126-field-only-toe-1';
 import { createMvvPlanWorkbookBuffer, createPitdevFieldOnlyWorkbookBuffer, createPitdevWorkbookBuffer, createRdOnlyWorkbookBuffer, createWorkbookBuffer } from './writer.js?v=20261126-field-only-toe-1';
 
 export async function runPipeline({ config, mvvFile, rdFile, unplannedDepthOptions = null }) {
@@ -127,7 +127,18 @@ export async function runPitdevPipeline({ config, fieldFile, planFile, auxiliary
   return { buffer, summary: processed.summary, metadata };
 }
 
-export async function runPitdevFieldOnlyPipeline({ config, fieldFile, fieldOnlyOptions = null }) {
+// Sugestões de cota do pé (moda de Z Toe) e subfuração (moda de Sub Drill) do plano, para pré-preencher o formulário.
+export async function readPitdevPlanSuggestion({ config, planFile }) {
+  const rawPlan = await readPitdevPlanFile(planFile, config);
+  const planValidation = validatePitdevPlanSource(rawPlan, config);
+  return {
+    planFile: rawPlan.fileName,
+    toeElevation: suggestPitdevToeElevation(rawPlan, planValidation, config),
+    subdrilling: suggestPitdevSubdrilling(rawPlan, planValidation, config),
+  };
+}
+
+export async function runPitdevFieldOnlyPipeline({ config, fieldFile, fieldOnlyOptions = null, planSuggestion = null }) {
   const options = validatePitdevFieldOnlyOptions(fieldOnlyOptions, config);
   const rawField = await readPitdevFieldFile(fieldFile, config);
   const fieldValidation = validatePitdevFieldSource(rawField, config);
@@ -138,6 +149,7 @@ export async function runPitdevFieldOnlyPipeline({ config, fieldFile, fieldOnlyO
     fieldFile: rawField.fileName,
     toeElevation: processed.summary.toeElevation,
     subdrilling: processed.summary.subdrilling,
+    planSuggestion,
     outputPath: config.output.pitdev_field_only_file_name,
   };
 

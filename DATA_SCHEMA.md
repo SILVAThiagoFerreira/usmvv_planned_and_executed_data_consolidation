@@ -169,6 +169,7 @@ Arquivo gerado por `Organizar somente o levantado`, sem leitura do plano planeja
 | `Z` | Posição configurada do levantamento |
 
 - A ordem das linhas é a mesma do arquivo de campo.
+- Valores sugeridos pelo plano planejado: `Z Toe` (moda, para `z_toe`) e `Sub Drill` (moda, opcional, para `subfuracao`; sem coluna ou valores, vale `0`). Coluna `Sub Drill` aceita também os aliases `Subdrill`, `Subfuração` e `Subfuracao`.
 - A quinta posição vazia opcional do CSV não entra na saída.
 - Com cota do pé informada, a saída acrescenta as colunas abaixo, nesta ordem. Sem cota do pé, a saída fica somente com as quatro colunas acima.
 

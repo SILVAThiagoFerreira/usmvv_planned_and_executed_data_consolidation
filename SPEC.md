@@ -194,6 +194,8 @@ IDs do levantamento ausentes no plano são furos auxiliares. A interface solicit
 - O plano planejado não é lido, validado nem solicitado nesse modo.
 - A validação continua exigindo `ID`, `Y`, `X` e `Z` numéricos nas posições configuradas, aceitando uma quinta posição somente quando vazia.
 - A saída preserva a ordem do levantamento e normaliza IDs numéricos conforme `normalizeIdValue` (por exemplo, `097` torna-se `97`); IDs textuais são preservados.
+- Sugestão do plano: ao anexar o plano planejado, o formulário é pré-preenchido com a moda de `Z Toe` (cota do pé) e a moda de `Sub Drill` (subfuração). Linhas vazias de `Sub Drill` são ignoradas; em empate vale o primeiro valor do plano, como na sugestão de cota do pé. Sem coluna `Sub Drill` ou sem valores preenchidos, a subfuração fica vazia e vale `0`. Um `Sub Drill` negativo no plano interrompe a validação do plano.
+- Os valores sugeridos podem ser alterados pelo usuário antes de organizar; o valor digitado é o que vale. Se o plano não puder ser lido, o motivo aparece no formulário e a organização do levantado continua disponível com os campos digitados.
 - Cota do pé vazia: a saída contém somente `ID`, `Y`, `X` e `Z`; a subfuração informada nesse caso é ignorada.
 - Cota do pé informada: a cota deve ser maior que zero (vírgula decimal aceita). A saída acrescenta `z_toe` (a cota do pé em todas as linhas), `subfuracao` (valor informado, ou `0` quando vazio; deve ser zero ou maior) e `profundidade = Z − z_toe + subfuracao`, com três casas decimais.
 - Texto não numérico nos campos, cota do pé não positiva ou subfuração negativa interrompem a organização com mensagem explícita. Profundidade calculada igual ou menor que zero também interrompe a organização, sem gerar workbook.

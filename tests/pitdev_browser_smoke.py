@@ -33,6 +33,30 @@ def read_toe_suggestion(plan_path: str) -> tuple[float, int, int]:
     return suggestion, counts[suggestion], len(values)
 
 
+def read_subdrilling_suggestion(plan_path: str) -> tuple[float, int, int]:
+    workbook = load_workbook(plan_path, read_only=True, data_only=True)
+    try:
+        sheet_name = next(name for name in workbook.sheetnames if str(name).strip().casefold() == "projeto perfuração")
+        sheet = workbook[sheet_name]
+        headers = list(next(sheet.iter_rows(min_row=1, max_row=1, values_only=True)))
+        sub_index = next(index for index, header in enumerate(headers) if str(header).strip().casefold() == "sub drill")
+        values: list[float] = []
+        for row in sheet.iter_rows(min_row=2, values_only=True):
+            raw = row[sub_index] if sub_index < len(row) else None
+            if raw is None or (isinstance(raw, str) and not raw.strip()):
+                continue
+            values.append(float(str(raw).strip().replace(",", ".")))
+    finally:
+        workbook.close()
+
+    counts = Counter(values)
+    first_index: dict[float, int] = {}
+    for index, value in enumerate(values):
+        first_index.setdefault(value, index)
+    suggestion = min(counts, key=lambda value: (-counts[value], first_index[value]))
+    return suggestion, counts[suggestion], len(values)
+
+
 def format_input_number(value: float) -> str:
     return f"{value:.3f}".rstrip("0").rstrip(".")
 
@@ -55,6 +79,8 @@ def main() -> int:
         if line.strip()
     ]
     expected_toe, expected_frequency, expected_valid_count = read_toe_suggestion(args.plan)
+    expected_subdrilling, expected_sub_frequency, expected_sub_valid_count = read_subdrilling_suggestion(args.plan)
+    user_subdrilling = expected_subdrilling + 1
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
@@ -69,10 +95,15 @@ def main() -> int:
         page.set_input_files("#pitdevFieldFile", args.field)
         page.wait_for_function("document.querySelector('#pitdevFieldOnlyBtn')?.disabled === false")
         page.wait_for_function("document.querySelector('#pitdevGenerateBtn')?.disabled === true")
+        page.set_input_files("#pitdevPlanFile", args.plan)
+        page.wait_for_function(f"document.querySelector('#pitdevFieldOnlyToeInput')?.value === '{format_input_number(expected_toe)}'")
+        page.wait_for_function(f"document.querySelector('#pitdevFieldOnlySubdrillingInput')?.value === '{format_input_number(expected_subdrilling)}'")
         page.get_by_role("button", name="Organizar somente o levantado").click()
         page.locator("#pitdevFieldOnlyOptions").wait_for(state="visible")
-        page.locator("#pitdevFieldOnlyToeInput").fill("290")
-        page.locator("#pitdevFieldOnlySubdrillingInput").fill("1")
+        assert page.locator("#pitdevFieldOnlyToeInput").input_value() == format_input_number(expected_toe)
+        assert page.locator("#pitdevFieldOnlySubdrillingInput").input_value() == format_input_number(expected_subdrilling)
+        assert page.locator("#pitdevFieldOnlySuggestion").is_visible()
+        page.locator("#pitdevFieldOnlySubdrillingInput").fill(format_input_number(user_subdrilling))
         page.get_by_role("button", name="Organizar levantado").click()
         page.wait_for_function("document.querySelector('#pitdevStatusText')?.textContent?.includes('Levantamento organizado.')")
         page.locator("#pitdevDownloadLink").wait_for(state="visible")
@@ -80,9 +111,8 @@ def main() -> int:
             page.get_by_role("link", name="Baixar LEVANTAMENTO_O-PITDEV_ORGANIZADO.xlsx").click()
         field_only_download_info.value.save_as(str(field_only_download_path))
 
-        page.set_input_files("#pitdevPlanFile", args.plan)
+        # O plano já foi anexado no início do fluxo do levantado; o botão de consolidar deve estar liberado.
         page.wait_for_function("!document.querySelector('#pitdevGenerateBtn')?.disabled")
-        page.wait_for_function("document.querySelector('#pitdevStatusText')?.textContent?.includes('Pronto para consolidar')")
         page.get_by_role("button", name="Consolidar O-PitDev").click()
         page.wait_for_function("document.querySelector('#pitdevOptions')?.hidden === false")
         assert page.locator("#pitdevToeElevationInput").input_value() == format_input_number(expected_toe)
@@ -154,9 +184,9 @@ def main() -> int:
     field_only_z_by_id = {str(int(float(row[0]))): float(row[3]) for row in field_rows}
     for row_number in range(2, field_only_sheet.max_row + 1):
         hole_id = str(field_only_sheet.cell(row_number, 1).value)
-        assert field_only_sheet.cell(row_number, 5).value == 290
-        assert field_only_sheet.cell(row_number, 6).value == 1
-        assert round(field_only_sheet.cell(row_number, 7).value, 3) == round(field_only_z_by_id[hole_id] - 290 + 1, 3)
+        assert field_only_sheet.cell(row_number, 5).value == expected_toe
+        assert field_only_sheet.cell(row_number, 6).value == user_subdrilling
+        assert round(field_only_sheet.cell(row_number, 7).value, 3) == round(field_only_z_by_id[hole_id] - expected_toe + user_subdrilling, 3)
     print(f"ok - O-PitDev browser flow | rows={sheet.max_row - 1} | screenshot={screenshot_path}")
     download_path.unlink(missing_ok=True)
     field_only_download_path.unlink(missing_ok=True)

@@ -1,5 +1,5 @@
 import { loadConfig } from './config.js?v=20261126-field-only-toe-1';
-import { runMvvPlanPipeline, runPitdevFieldOnlyPipeline, runPitdevPipeline, runPipeline, runRdOnlyPipeline } from './pipeline.js?v=20261126-field-only-toe-1';
+import { readPitdevPlanSuggestion, runMvvPlanPipeline, runPitdevFieldOnlyPipeline, runPitdevPipeline, runPipeline, runRdOnlyPipeline } from './pipeline.js?v=20261126-field-only-toe-1';
 import { runPlanMergePipeline } from './plan_merge_pipeline.js?v=20261001-csv-plan-merge-2';
 import { validatePitdevFieldOnlyOptions } from './validator.js?v=20261126-field-only-toe-1';
 
@@ -331,6 +331,7 @@ export async function bootstrapApp() {
   const pitdevFieldOnlyFormula = qs('pitdevFieldOnlyFormula');
   const pitdevFieldOnlyOptionsSubmit = qs('pitdevFieldOnlyOptionsSubmit');
   const pitdevFieldOnlyOptionsError = qs('pitdevFieldOnlyOptionsError');
+  const pitdevFieldOnlySuggestion = qs('pitdevFieldOnlySuggestion');
   const pitdevDownloadLink = qs('pitdevDownloadLink');
   const pitdevStatusBox = qs('pitdevStatusBox');
   const pitdevStatusText = qs('pitdevStatusText');
@@ -390,6 +391,8 @@ export async function bootstrapApp() {
     pitdevPhase: 'idle',
     pitdevErrorMessage: null,
     pitdevAuxiliaryOptions: null,
+    pitdevPlanSuggestion: null,
+    pitdevPlanSuggestionToken: 0,
     planMergeFiles: [],
     planMergeDownloadUrl: null,
     planMergePhase: 'idle',
@@ -770,6 +773,7 @@ export async function bootstrapApp() {
     pitdevFieldOnlyFormula.textContent = ui.pitdev_field_only_formula;
     pitdevFieldOnlyOptionsSubmit.textContent = ui.pitdev_field_only_submit;
     pitdevFieldOnlyOptionsError.textContent = ui.pitdev_field_only_options_invalid;
+    renderFieldOnlySuggestion(ui);
     pitdevDownloadLink.textContent = `${ui.pitdev_download_prefix} ${state.pitdevOutputFileName}`;
     executedOptionsTitle.textContent = ui.executed_options_title;
     executedOptionsHint.textContent = ui.executed_options_hint;
@@ -906,6 +910,76 @@ export async function bootstrapApp() {
   wireDropzone(mvvDropzone, mvvFile, (file) => setFile('mvv', file));
   wireDropzone(rdDropzone, rdFile, (file) => setFile('rd', file));
 
+  const fillTemplate = (template, values) => String(template).replace(/\{(\w+)\}/g, (match, key) => (
+    Object.prototype.hasOwnProperty.call(values, key) ? String(values[key]) : match
+  ));
+
+  function renderFieldOnlySuggestion(ui = currentUi()) {
+    const suggestion = state.pitdevPlanSuggestion;
+    if (!suggestion) {
+      pitdevFieldOnlySuggestion.textContent = '';
+      pitdevFieldOnlySuggestion.hidden = true;
+      return;
+    }
+
+    if (suggestion.error) {
+      pitdevFieldOnlySuggestion.textContent = fillTemplate(ui.pitdev_field_only_suggestion_unavailable, { error: suggestion.error });
+    } else {
+      const toe = suggestion.toeElevation;
+      const sub = suggestion.subdrilling;
+      const parts = [
+        fillTemplate(ui.pitdev_field_only_suggestion_toe, {
+          value: formatNumberForUi(toe.value),
+          frequency: toe.frequency,
+          validCount: toe.validCount,
+          column: toe.sourceColumn,
+        }),
+        sub
+          ? fillTemplate(ui.pitdev_field_only_suggestion_sub, {
+            value: formatNumberForUi(sub.value),
+            frequency: sub.frequency,
+            validCount: sub.validCount,
+            column: sub.sourceColumn,
+          })
+          : ui.pitdev_field_only_suggestion_sub_missing,
+      ];
+      pitdevFieldOnlySuggestion.textContent = fillTemplate(ui.pitdev_field_only_suggestion, { parts: parts.join('; ') });
+    }
+    pitdevFieldOnlySuggestion.hidden = false;
+  }
+
+  // Pré-preenche o formulário com a moda de Z Toe e de Sub Drill do plano; o usuário pode alterar.
+  // Sem coluna Sub Drill (ou sem valores), a subfuração fica vazia e vale 0.
+  function applyFieldOnlySuggestion() {
+    const suggestion = state.pitdevPlanSuggestion;
+    const usable = suggestion && !suggestion.error;
+    pitdevFieldOnlyToeInput.value = usable ? String(suggestion.toeElevation.value) : '';
+    pitdevFieldOnlySubdrillingInput.value = usable && suggestion.subdrilling ? String(suggestion.subdrilling.value) : '';
+  }
+
+  async function loadPlanSuggestion(file) {
+    const token = state.pitdevPlanSuggestionToken + 1;
+    state.pitdevPlanSuggestionToken = token;
+    state.pitdevPlanSuggestion = null;
+    if (!file) return;
+
+    try {
+      const result = await readPitdevPlanSuggestion({ config, planFile: file });
+      if (token !== state.pitdevPlanSuggestionToken) return;
+      state.pitdevPlanSuggestion = {
+        planFile: result.planFile,
+        toeElevation: result.toeElevation,
+        subdrilling: result.subdrilling,
+      };
+    } catch (error) {
+      if (token !== state.pitdevPlanSuggestionToken) return;
+      console.error(error);
+      state.pitdevPlanSuggestion = { error: formatPipelineError(error, currentUi()) };
+    }
+    applyFieldOnlySuggestion();
+    renderLanguage();
+  }
+
   const setPitdevFile = (kind, file) => {
     state[kind] = file;
     state.pitdevAuxiliaryOptions = null;
@@ -913,9 +987,9 @@ export async function bootstrapApp() {
     pitdevOptionsError.hidden = true;
     pitdevToeElevationInput.value = '';
     pitdevSubdrillingValueInput.value = '0';
-    pitdevFieldOnlyToeInput.value = '';
-    pitdevFieldOnlySubdrillingInput.value = '';
     clearPitdevOutput();
+    if (kind === 'pitdevPlan') loadPlanSuggestion(file);
+    applyFieldOnlySuggestion();
     renderLanguage();
   };
 
@@ -971,7 +1045,12 @@ export async function bootstrapApp() {
       renderLanguage();
 
       await new Promise((resolve) => setTimeout(resolve, 0));
-      const result = await runPitdevFieldOnlyPipeline({ config, fieldFile: state.pitdevField, fieldOnlyOptions });
+      const result = await runPitdevFieldOnlyPipeline({
+        config,
+        fieldFile: state.pitdevField,
+        fieldOnlyOptions,
+        planSuggestion: state.pitdevPlanSuggestion && !state.pitdevPlanSuggestion.error ? state.pitdevPlanSuggestion : null,
+      });
       const blob = new Blob([result.buffer], {
         type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       });
