@@ -1,4 +1,4 @@
-import { asText, compareHoleKeys, dipNumber, firstNonBlank, getPitdevFieldPositions, normalizeHoleKey, normalizeIdValue, optionalNumber, prefixFromId, toNumber } from './utils.js?v=20261022-rd-id-suffix-1';
+import { asText, compareHoleKeys, dipNumber, firstNonBlank, getPitdevFieldPositions, normalizeHoleKey, normalizeIdValue, optionalNumber, prefixFromId, toNumber } from './utils.js?v=20261126-field-only-toe-1';
 
 export function buildMvvRows(rawMvv, config, validation) {
   const indexMap = validation.indexMap;
@@ -521,20 +521,48 @@ export function buildPitdevRows(rawField, rawPlan, fieldValidation, planValidati
   };
 }
 
-export function buildPitdevFieldOnlyRows(rawField, fieldValidation, config) {
+export function buildPitdevFieldOnlyRows(rawField, fieldValidation, config, options = null) {
   const [idColumn, yColumn, xColumn, zColumn] = config.columns.pitdev_field_only;
   const positions = getPitdevFieldPositions(config);
+  const hasDepth = options !== null && options !== undefined && options.toeElevation !== null && options.toeElevation !== undefined;
+  const toeElevation = hasDepth ? Number(options.toeElevation) : null;
+  const subdrilling = hasDepth ? Number(options.subdrilling) : null;
+
+  if (hasDepth && (!Number.isFinite(toeElevation) || toeElevation <= 0 || !Number.isFinite(subdrilling) || subdrilling < 0)) {
+    throw new Error('Cota do pé ou subfuração do levantamento inválidas');
+  }
+
+  const fieldOnlyConfig = config.pitdev?.field_only;
+  const toeKey = hasDepth ? fieldOnlyConfig?.toe_column : null;
+  const subdrillingKey = hasDepth ? fieldOnlyConfig?.subdrilling_column : null;
+  const depthKey = hasDepth ? fieldOnlyConfig?.depth_column : null;
+  const outputColumns = hasDepth ? config.columns.pitdev_field_only_depth : config.columns.pitdev_field_only;
+  if (hasDepth && (!toeKey || !subdrillingKey || !depthKey)) {
+    throw new Error('Configuração inválida: pitdev.field_only (toe_column, subdrilling_column, depth_column)');
+  }
+
   const rows = [];
 
   for (const row of rawField.rows) {
     if (row.blank) continue;
     const context = `Levantamento linha ${row.sourceLine}`;
-    rows.push({
+    const z = toNumber(row.values[positions.z], context, 'Z');
+    const output = {
       [idColumn]: normalizeIdValue(row.values[positions.id]),
       [yColumn]: toNumber(row.values[positions.y], context, 'Y'),
       [xColumn]: toNumber(row.values[positions.x], context, 'X'),
-      [zColumn]: toNumber(row.values[positions.z], context, 'Z'),
-    });
+      [zColumn]: z,
+    };
+
+    if (hasDepth) {
+      const depth = Number((z - toeElevation + subdrilling).toFixed(3));
+      if (depth <= 0) throw new Error(`${context}: profundidade calculada deve ser maior que zero`);
+      output[toeKey] = toeElevation;
+      output[subdrillingKey] = subdrilling;
+      output[depthKey] = depth;
+    }
+
+    rows.push(output);
   }
 
   if (!rows.length) throw new Error('Levantamento de campo sem linhas validas');
@@ -545,7 +573,10 @@ export function buildPitdevFieldOnlyRows(rawField, fieldValidation, config) {
       mode: 'pitdev_field_only',
       fieldCount: fieldValidation.rowCount,
       fieldOnlyCount: rows.length,
-      outputColumns: config.columns.pitdev_field_only,
+      depthIncluded: hasDepth,
+      toeElevation,
+      subdrilling,
+      outputColumns,
       sheetName: config.output.sheets.pitdev_field_only,
     },
   };

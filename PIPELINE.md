@@ -59,11 +59,11 @@ Quando há IDs somente no levantamento, `app.js` solicita a cota do pé e a subf
 
 ## Sequencia O-PitDev somente levantado
 
-1. O usuario anexa somente o `Levantamento de Campo Enaex` (`.csv` ou `.txt`).
+1. O usuario anexa somente o `Levantamento de Campo Enaex` (`.csv` ou `.txt`) e, opcionalmente, informa cota do pé e subfuração no formulário que abre ao clicar em `Organizar somente o levantado`.
 2. `src/reader.js` le as posições configuradas `ID`, `Y`, `X` e `Z` e preserva a ordem original.
-3. `src/validator.js` valida quantidade de campos, quinta posição vazia, IDs unicos e coordenadas numericas.
-4. `src/processor.js` gera somente as colunas `ID`, `Y`, `X` e `Z`, sem plano, ângulos ou profundidade.
-5. `src/writer.js` gera `LEVANTAMENTO_O-PITDEV_ORGANIZADO.xlsx` com `LEVANTAMENTO_O-PITDEV` e `LOG_LEVANTAMENTO_O-PITDEV`.
+3. `src/validator.js` valida quantidade de campos, quinta posição vazia, IDs unicos e coordenadas numericas, e normaliza as opções (`validatePitdevFieldOnlyOptions`: cota do pé vazia ou positiva; subfuração vazia ou zero ou maior, padrão `0`).
+4. `src/processor.js` gera `ID`, `Y`, `X` e `Z`; com cota do pé, acrescenta `z_toe`, `subfuracao` e `profundidade` (`Z − z_toe + subfuracao`) e falha se a profundidade não for positiva.
+5. `src/writer.js` gera `LEVANTAMENTO_O-PITDEV_ORGANIZADO.xlsx` com `LEVANTAMENTO_O-PITDEV` (colunas conforme o passo 4) e `LOG_LEVANTAMENTO_O-PITDEV`.
 6. `src/app.js` libera o download e exibe o resumo de linhas organizadas.
 
 ## Sequência para juntar planos CSV

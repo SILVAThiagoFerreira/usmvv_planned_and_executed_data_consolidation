@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildConsolidatedRows, buildMvvPlanRows, buildPitdevFieldOnlyRows, buildPitdevRows, buildRdIdWarnings, buildRdOnlyRows, buildRdRows, buildRdSkippedWarnings, deduplicateRdRows, partitionImportableHoleRows, suggestPitdevToeElevation } from '../src/processor.js';
-import { detectMvvWorkbookProfile, validateMvvPlanSource, validatePitdevPlanSource, validateRdSource } from '../src/validator.js';
+import { detectMvvWorkbookProfile, validateMvvPlanSource, validatePitdevFieldOnlyOptions, validatePitdevPlanSource, validateRdSource } from '../src/validator.js';
 import { readRdFile } from '../src/reader.js';
 import { getNumericFormatForHeader } from '../src/writer.js';
 import { normalizeHoleKey } from '../src/utils.js';
@@ -563,6 +563,102 @@ test('O-PitDev organizes the field survey without a plan and preserves order', (
   assert.deepEqual(result.summary.outputColumns, ['ID', 'Y', 'X', 'Z']);
 });
 
+test('O-PitDev field-only options: blank toe elevation means ID, Y, X and Z only and blank subdrilling defaults to zero', () => {
+  const fieldOnlyConfig = { pitdev: { field_only: { default_subdrilling: 0 } } };
+  assert.deepEqual(validatePitdevFieldOnlyOptions({ toeElevation: '', subdrilling: '' }, fieldOnlyConfig), { toeElevation: null, subdrilling: null });
+  assert.deepEqual(validatePitdevFieldOnlyOptions({ toeElevation: '  ', subdrilling: '2' }, fieldOnlyConfig), { toeElevation: null, subdrilling: null });
+  assert.deepEqual(validatePitdevFieldOnlyOptions({ toeElevation: '285,5', subdrilling: '' }, fieldOnlyConfig), { toeElevation: 285.5, subdrilling: 0 });
+  assert.deepEqual(validatePitdevFieldOnlyOptions({ toeElevation: 290, subdrilling: '1.5' }, fieldOnlyConfig), { toeElevation: 290, subdrilling: 1.5 });
+  assert.throws(() => validatePitdevFieldOnlyOptions({ toeElevation: '0', subdrilling: '' }, fieldOnlyConfig), /Cota do pé/);
+  assert.throws(() => validatePitdevFieldOnlyOptions({ toeElevation: '12m', subdrilling: '' }, fieldOnlyConfig), /Cota do pé/);
+  assert.throws(() => validatePitdevFieldOnlyOptions({ toeElevation: '290', subdrilling: '-1' }, fieldOnlyConfig), /Subfuração/);
+  assert.throws(() => validatePitdevFieldOnlyOptions({ toeElevation: '290', subdrilling: 'x' }, fieldOnlyConfig), /Subfuração/);
+});
+
+test('O-PitDev field-only options and depth columns are configured for every UI language', () => {
+  assert.deepEqual(projectConfig.columns.pitdev_field_only, ['ID', 'Y', 'X', 'Z']);
+  assert.deepEqual(projectConfig.columns.pitdev_field_only_depth, ['ID', 'Y', 'X', 'Z', 'z_toe', 'subfuracao', 'profundidade']);
+  assert.equal(projectConfig.pitdev.field_only.default_subdrilling, 0);
+  assert.equal(projectConfig.pitdev.field_only.toe_column, 'z_toe');
+  assert.equal(projectConfig.pitdev.field_only.subdrilling_column, 'subfuracao');
+  assert.equal(projectConfig.pitdev.field_only.depth_column, 'profundidade');
+  for (const language of Object.values(projectConfig.ui.languages)) {
+    for (const key of ['pitdev_field_only_options_kicker', 'pitdev_field_only_options_title', 'pitdev_field_only_options_hint', 'pitdev_field_only_toe_label', 'pitdev_field_only_subdrilling_label', 'pitdev_field_only_formula', 'pitdev_field_only_submit', 'pitdev_field_only_options_invalid']) {
+      assert.equal(typeof language[key], 'string', key);
+      assert.notEqual(language[key].trim(), '', key);
+    }
+    assert.equal(typeof language.pitdev_metrics.field_only_toe, 'string');
+    assert.equal(typeof language.pitdev_metrics.field_only_subdrilling, 'string');
+    assert.equal(typeof language.pitdev_metrics.field_only_depth, 'string');
+  }
+  assert.equal(projectConfig.ui.languages.pt.pitdev_field_only_submit, 'Organizar levantado');
+});
+
+test('O-PitDev field survey without toe elevation keeps only ID, Y, X and Z', () => {
+  const field = {
+    rows: [
+      { sourceLine: 1, values: ['717', '8930336.609', '748680.663', '187.726', ''] },
+    ],
+  };
+  const config = {
+    input: { pitdev_field_positions: pitdevFieldPositions },
+    columns: { pitdev_field_only: ['ID', 'Y', 'X', 'Z'], pitdev_field_only_depth: ['ID', 'Y', 'X', 'Z', 'z_toe', 'subfuracao', 'profundidade'] },
+    pitdev: { field_only: { default_subdrilling: 0, toe_column: 'z_toe', subdrilling_column: 'subfuracao', depth_column: 'profundidade' } },
+    output: { sheets: { pitdev_field_only: 'LEVANTAMENTO_O-PITDEV' } },
+  };
+
+  const result = buildPitdevFieldOnlyRows(field, { rowCount: 1 }, config, { toeElevation: null, subdrilling: null });
+
+  assert.deepEqual(result.rows, [{ ID: 717, Y: 8930336.609, X: 748680.663, Z: 187.726 }]);
+  assert.deepEqual(result.summary.outputColumns, ['ID', 'Y', 'X', 'Z']);
+  assert.equal(result.summary.depthIncluded, false);
+});
+
+test('O-PitDev field survey with toe elevation adds z_toe, subfuracao and calculated profundidade', () => {
+  const field = {
+    rows: [
+      { sourceLine: 1, values: ['717', '8930336.609', '748680.663', '187.726', ''] },
+      { sourceLine: 2, values: ['716', '8930335.100', '748680.497', '187.891', ''] },
+    ],
+  };
+  const config = {
+    input: { pitdev_field_positions: pitdevFieldPositions },
+    columns: { pitdev_field_only: ['ID', 'Y', 'X', 'Z'], pitdev_field_only_depth: ['ID', 'Y', 'X', 'Z', 'z_toe', 'subfuracao', 'profundidade'] },
+    pitdev: { field_only: { default_subdrilling: 0, toe_column: 'z_toe', subdrilling_column: 'subfuracao', depth_column: 'profundidade' } },
+    output: { sheets: { pitdev_field_only: 'LEVANTAMENTO_O-PITDEV' } },
+  };
+
+  const result = buildPitdevFieldOnlyRows(field, { rowCount: 2 }, config, { toeElevation: 180, subdrilling: 1.5 });
+
+  assert.deepEqual(result.rows, [
+    { ID: 717, Y: 8930336.609, X: 748680.663, Z: 187.726, z_toe: 180, subfuracao: 1.5, profundidade: 9.226 },
+    { ID: 716, Y: 8930335.1, X: 748680.497, Z: 187.891, z_toe: 180, subfuracao: 1.5, profundidade: 9.391 },
+  ]);
+  assert.deepEqual(result.summary.outputColumns, ['ID', 'Y', 'X', 'Z', 'z_toe', 'subfuracao', 'profundidade']);
+  assert.equal(result.summary.depthIncluded, true);
+  assert.equal(result.summary.toeElevation, 180);
+  assert.equal(result.summary.subdrilling, 1.5);
+});
+
+test('O-PitDev field survey rejects a calculated depth that is not greater than zero', () => {
+  const field = {
+    rows: [
+      { sourceLine: 1, values: ['717', '8930336.609', '748680.663', '187.726', ''] },
+    ],
+  };
+  const config = {
+    input: { pitdev_field_positions: pitdevFieldPositions },
+    columns: { pitdev_field_only: ['ID', 'Y', 'X', 'Z'], pitdev_field_only_depth: ['ID', 'Y', 'X', 'Z', 'z_toe', 'subfuracao', 'profundidade'] },
+    pitdev: { field_only: { default_subdrilling: 0, toe_column: 'z_toe', subdrilling_column: 'subfuracao', depth_column: 'profundidade' } },
+    output: { sheets: { pitdev_field_only: 'LEVANTAMENTO_O-PITDEV' } },
+  };
+
+  assert.throws(
+    () => buildPitdevFieldOnlyRows(field, { rowCount: 1 }, config, { toeElevation: 190, subdrilling: 0 }),
+    /profundidade calculada deve ser maior que zero/,
+  );
+});
+
 test('legacy branding is removed', () => {
   const configText = JSON.stringify(projectConfig);
   const legacyTitle = ['M', 'V', 'V', '/', 'R', 'D', ' ', 'D', 'a', 't', 'a', ' ', 'C', 'o', 'n', 's', 'o', 'l', 'e'].join('');
@@ -696,7 +792,7 @@ test('plan CSV validation rejects incompatible headers, malformed IDs and collis
 
 test('CSV plan merge UI and configuration expose ordered multi-file import and the download contract', () => {
   const indexHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const cacheToken = '20261116-modulos-visiveis-1';
+  const cacheToken = '20261126-field-only-toe-1';
 
   assert.equal(projectConfig.files.plan_merge.accept, '.csv');
   assert.equal(projectConfig.plan_merge.number_header, 'Number');

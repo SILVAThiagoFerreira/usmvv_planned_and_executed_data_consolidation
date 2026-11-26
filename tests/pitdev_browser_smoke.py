@@ -70,6 +70,10 @@ def main() -> int:
         page.wait_for_function("document.querySelector('#pitdevFieldOnlyBtn')?.disabled === false")
         page.wait_for_function("document.querySelector('#pitdevGenerateBtn')?.disabled === true")
         page.get_by_role("button", name="Organizar somente o levantado").click()
+        page.locator("#pitdevFieldOnlyOptions").wait_for(state="visible")
+        page.locator("#pitdevFieldOnlyToeInput").fill("290")
+        page.locator("#pitdevFieldOnlySubdrillingInput").fill("1")
+        page.get_by_role("button", name="Organizar levantado").click()
         page.wait_for_function("document.querySelector('#pitdevStatusText')?.textContent?.includes('Levantamento organizado.')")
         page.locator("#pitdevDownloadLink").wait_for(state="visible")
         with page.expect_download() as field_only_download_info:
@@ -143,10 +147,16 @@ def main() -> int:
     field_only_workbook = load_workbook(field_only_download_path, data_only=True)
     assert field_only_workbook.sheetnames == ["LEVANTAMENTO_O-PITDEV", "LOG_LEVANTAMENTO_O-PITDEV"]
     field_only_sheet = field_only_workbook["LEVANTAMENTO_O-PITDEV"]
-    assert [cell.value for cell in field_only_sheet[1]] == ["ID", "Y", "X", "Z"]
+    assert [cell.value for cell in field_only_sheet[1]] == ["ID", "Y", "X", "Z", "z_toe", "subfuracao", "profundidade"]
     assert field_only_sheet.max_row == len(field_rows) + 1
     assert field_only_sheet[2][0].value == int(float(field_rows[0][0]))
     assert field_only_sheet[field_only_sheet.max_row][0].value == int(float(field_rows[-1][0]))
+    field_only_z_by_id = {str(int(float(row[0]))): float(row[3]) for row in field_rows}
+    for row_number in range(2, field_only_sheet.max_row + 1):
+        hole_id = str(field_only_sheet.cell(row_number, 1).value)
+        assert field_only_sheet.cell(row_number, 5).value == 290
+        assert field_only_sheet.cell(row_number, 6).value == 1
+        assert round(field_only_sheet.cell(row_number, 7).value, 3) == round(field_only_z_by_id[hole_id] - 290 + 1, 3)
     print(f"ok - O-PitDev browser flow | rows={sheet.max_row - 1} | screenshot={screenshot_path}")
     download_path.unlink(missing_ok=True)
     field_only_download_path.unlink(missing_ok=True)

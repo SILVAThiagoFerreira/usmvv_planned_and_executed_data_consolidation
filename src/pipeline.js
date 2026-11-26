@@ -1,7 +1,7 @@
-import { readMvvFile, readPitdevFieldFile, readPitdevPlanFile, readRdFile } from './reader.js?v=20261022-rd-id-suffix-1';
-import { validateMvvPlanSource, validateMvvSource, validatePitdevFieldSource, validatePitdevPlanSource, validateRdSource } from './validator.js?v=20261022-rd-id-suffix-1';
-import { buildConsolidatedRows, buildMvvPlanRows, buildMvvRows, buildPitdevFieldOnlyRows, buildPitdevRows, buildRdIdWarnings, buildRdOnlyRows, buildRdRows, buildRdSkippedWarnings, deduplicateRdRows, partitionImportableHoleRows, resolveRdOnlyExportMode, suggestPitdevToeElevation } from './processor.js?v=20261022-rd-id-suffix-1';
-import { createMvvPlanWorkbookBuffer, createPitdevFieldOnlyWorkbookBuffer, createPitdevWorkbookBuffer, createRdOnlyWorkbookBuffer, createWorkbookBuffer } from './writer.js?v=20261022-rd-id-suffix-1';
+import { readMvvFile, readPitdevFieldFile, readPitdevPlanFile, readRdFile } from './reader.js?v=20261126-field-only-toe-1';
+import { validateMvvPlanSource, validateMvvSource, validatePitdevFieldOnlyOptions, validatePitdevFieldSource, validatePitdevPlanSource, validateRdSource } from './validator.js?v=20261126-field-only-toe-1';
+import { buildConsolidatedRows, buildMvvPlanRows, buildMvvRows, buildPitdevFieldOnlyRows, buildPitdevRows, buildRdIdWarnings, buildRdOnlyRows, buildRdRows, buildRdSkippedWarnings, deduplicateRdRows, partitionImportableHoleRows, resolveRdOnlyExportMode, suggestPitdevToeElevation } from './processor.js?v=20261126-field-only-toe-1';
+import { createMvvPlanWorkbookBuffer, createPitdevFieldOnlyWorkbookBuffer, createPitdevWorkbookBuffer, createRdOnlyWorkbookBuffer, createWorkbookBuffer } from './writer.js?v=20261126-field-only-toe-1';
 
 export async function runPipeline({ config, mvvFile, rdFile, unplannedDepthOptions = null }) {
   const rawMvv = await readMvvFile(mvvFile, config);
@@ -127,20 +127,24 @@ export async function runPitdevPipeline({ config, fieldFile, planFile, auxiliary
   return { buffer, summary: processed.summary, metadata };
 }
 
-export async function runPitdevFieldOnlyPipeline({ config, fieldFile }) {
+export async function runPitdevFieldOnlyPipeline({ config, fieldFile, fieldOnlyOptions = null }) {
+  const options = validatePitdevFieldOnlyOptions(fieldOnlyOptions, config);
   const rawField = await readPitdevFieldFile(fieldFile, config);
   const fieldValidation = validatePitdevFieldSource(rawField, config);
-  const processed = buildPitdevFieldOnlyRows(rawField, fieldValidation, config);
+  const processed = buildPitdevFieldOnlyRows(rawField, fieldValidation, config, options);
   const metadata = {
     runId: new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, '').replace('T', '_'),
     generatedAt: new Date().toISOString(),
     fieldFile: rawField.fileName,
+    toeElevation: processed.summary.toeElevation,
+    subdrilling: processed.summary.subdrilling,
     outputPath: config.output.pitdev_field_only_file_name,
   };
 
   const buffer = await createPitdevFieldOnlyWorkbookBuffer({
     config,
     pitdevFieldOnlyRows: processed.rows,
+    columns: processed.summary.outputColumns,
     summary: processed.summary,
     metadata,
   });

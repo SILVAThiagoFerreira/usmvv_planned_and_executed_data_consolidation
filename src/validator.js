@@ -1,4 +1,4 @@
-import { asText, dipNumber, getPitdevFieldPositions, headerIndexMap, isBlank, normalizeHoleKey, toNumber } from './utils.js?v=20261022-rd-id-suffix-1';
+import { asText, dipNumber, getPitdevFieldPositions, headerIndexMap, isBlank, normalizeHoleKey, toNumber } from './utils.js?v=20261126-field-only-toe-1';
 
 function normalizeDescriptor(value) {
   return String(value ?? '')
@@ -288,4 +288,34 @@ export function validatePitdevPlanSource(rawPlan, config) {
 
   if (rowCount === 0) throw new Error('Plano de perfuração sem linhas validas');
   return { rowCount, indexMap, columns, seenHoleKeys: seen };
+}
+
+function parseStrictOptionalNumber(value, label) {
+  if (value === null || value === undefined) return null;
+  const normalized = String(value).trim().replace(',', '.');
+  if (!normalized) return null;
+  const number = Number(normalized);
+  if (!Number.isFinite(number)) throw new Error(`${label} inválida: "${value}"`);
+  return number;
+}
+
+// Valida as opções de "Organizar somente o levantado".
+// Cota do pé vazia => sem colunas de profundidade (somente ID, Y, X, Z).
+// Subfuração vazia => 0 (config.pitdev.field_only.default_subdrilling).
+export function validatePitdevFieldOnlyOptions(rawOptions, config) {
+  const fieldOnlyConfig = config?.pitdev?.field_only;
+  const defaultSubdrilling = Number(fieldOnlyConfig?.default_subdrilling);
+  if (!Number.isFinite(defaultSubdrilling) || defaultSubdrilling < 0) {
+    throw new Error('Configuração inválida: pitdev.field_only.default_subdrilling');
+  }
+
+  const toe = parseStrictOptionalNumber(rawOptions?.toeElevation, 'Cota do pé');
+  if (toe === null) return { toeElevation: null, subdrilling: null };
+  if (toe <= 0) throw new Error('Cota do pé deve ser maior que zero');
+
+  const subdrilling = parseStrictOptionalNumber(rawOptions?.subdrilling, 'Subfuração');
+  const resolvedSubdrilling = subdrilling === null ? defaultSubdrilling : subdrilling;
+  if (resolvedSubdrilling < 0) throw new Error('Subfuração deve ser zero ou maior');
+
+  return { toeElevation: toe, subdrilling: resolvedSubdrilling };
 }

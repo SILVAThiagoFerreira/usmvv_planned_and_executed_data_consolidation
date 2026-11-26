@@ -170,6 +170,13 @@ Arquivo gerado por `Organizar somente o levantado`, sem leitura do plano planeja
 
 - A ordem das linhas é a mesma do arquivo de campo.
 - A quinta posição vazia opcional do CSV não entra na saída.
+- Com cota do pé informada, a saída acrescenta as colunas abaixo, nesta ordem. Sem cota do pé, a saída fica somente com as quatro colunas acima.
+
+| Coluna | Fonte/regra |
+| --- | --- |
+| `z_toe` | Cota do pé informada no formulário, igual em todas as linhas (número maior que zero) |
+| `subfuracao` | Subfuração informada no formulário, ou `0` quando vazia (número zero ou maior) |
+| `profundidade` | `Z − z_toe + subfuracao`, arredondada para três casas decimais; deve ser maior que zero |
 - A aba de dados é `LEVANTAMENTO_O-PITDEV`.
 - A aba de rastreabilidade é `LOG_LEVANTAMENTO_O-PITDEV`.
 - O arquivo é `LEVANTAMENTO_O-PITDEV_ORGANIZADO.xlsx`.

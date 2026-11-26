@@ -178,6 +178,19 @@
             <a id="pitdevDownloadLink" class="secondary" hidden>Baixar CONSOLIDACAO_PROJETO_O-PITDEV.xlsx</a>
             <p id="pitdevFieldOnlyHint" class="sr-only">Gera ID, Y, X e Z na ordem do CSV.</p>
 
+            <form id="pitdevFieldOnlyOptions" class="options" hidden>
+              <span id="pitdevFieldOnlyOptionsKicker" class="sr-only">Levantado</span>
+              <h3 id="pitdevFieldOnlyOptionsTitle" class="sr-only">Cota do pé e subfuração</h3>
+              <p id="pitdevFieldOnlyOptionsHint" class="sr-only">Opcional. Sem cota do pé, o arquivo sai somente com ID, Y, X e Z.</p>
+              <div class="options-grid">
+                <label class="field"><span id="pitdevFieldOnlyToeLabel">Cota do pé (m)</span><input id="pitdevFieldOnlyToeInput" type="text" inputmode="decimal" /></label>
+                <label class="field"><span id="pitdevFieldOnlySubdrillingLabel">Subfuração (m)</span><input id="pitdevFieldOnlySubdrillingInput" type="text" inputmode="decimal" /></label>
+              </div>
+              <p id="pitdevFieldOnlyFormula" class="sr-only">Profundidade = Z − cota do pé + subfuração. Subfuração vazia = 0.</p>
+              <div class="options-actions"><button id="pitdevFieldOnlyOptionsSubmit" class="primary" type="submit">Organizar levantado</button></div>
+              <p id="pitdevFieldOnlyOptionsError" class="form-error" role="alert" hidden></p>
+            </form>
+
             <form id="pitdevOptions" class="options" hidden>
               <span id="pitdevOptionsKicker" class="sr-only">Furos auxiliares</span>
               <h3 id="pitdevOptionsTitle" class="sr-only">Parâmetros dos auxiliares</h3>
@@ -272,6 +285,6 @@
       </aside>
     </main>
 
-    <script type="module" src="./main.js?v=20261116-modulos-visiveis-1"></script>
+    <script type="module" src="./main.js?v=20261126-field-only-toe-1"></script>
   </body>
 </html>

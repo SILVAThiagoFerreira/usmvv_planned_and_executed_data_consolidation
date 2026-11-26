@@ -1,6 +1,7 @@
-import { loadConfig } from './config.js?v=20261022-rd-id-suffix-1';
-import { runMvvPlanPipeline, runPitdevFieldOnlyPipeline, runPitdevPipeline, runPipeline, runRdOnlyPipeline } from './pipeline.js?v=20261022-rd-id-suffix-1';
+import { loadConfig } from './config.js?v=20261126-field-only-toe-1';
+import { runMvvPlanPipeline, runPitdevFieldOnlyPipeline, runPitdevPipeline, runPipeline, runRdOnlyPipeline } from './pipeline.js?v=20261126-field-only-toe-1';
 import { runPlanMergePipeline } from './plan_merge_pipeline.js?v=20261001-csv-plan-merge-2';
+import { validatePitdevFieldOnlyOptions } from './validator.js?v=20261126-field-only-toe-1';
 
 function qs(id) {
   const element = document.getElementById(id);
@@ -98,9 +99,16 @@ function renderSummary(summaryCards, languagePack, summary) {
 
 function renderPitdevSummary(summaryCards, languagePack, summary) {
   if (summary.mode === 'pitdev_field_only') {
+    const depthCards = summary.depthIncluded
+      ? [
+        [languagePack.pitdev_metrics.field_only_toe, `${formatNumberForUi(summary.toeElevation)} m`],
+        [languagePack.pitdev_metrics.field_only_subdrilling, `${formatNumberForUi(summary.subdrilling)} m`],
+      ]
+      : [];
     summaryCards.innerHTML = [
       [languagePack.pitdev_metrics.field_only_count, summary.fieldOnlyCount],
       [languagePack.pitdev_metrics.field_only_columns_count, summary.outputColumns.length],
+      ...depthCards,
     ]
       .map(([label, value]) => `<article class="metric"><span>${label}</span><strong>${value}</strong></article>`)
       .join('');
@@ -312,6 +320,17 @@ export async function bootstrapApp() {
   const pitdevGenerateBtn = qs('pitdevGenerateBtn');
   const pitdevFieldOnlyBtn = qs('pitdevFieldOnlyBtn');
   const pitdevFieldOnlyHint = qs('pitdevFieldOnlyHint');
+  const pitdevFieldOnlyOptions = qs('pitdevFieldOnlyOptions');
+  const pitdevFieldOnlyOptionsKicker = qs('pitdevFieldOnlyOptionsKicker');
+  const pitdevFieldOnlyOptionsTitle = qs('pitdevFieldOnlyOptionsTitle');
+  const pitdevFieldOnlyOptionsHint = qs('pitdevFieldOnlyOptionsHint');
+  const pitdevFieldOnlyToeLabel = qs('pitdevFieldOnlyToeLabel');
+  const pitdevFieldOnlyToeInput = qs('pitdevFieldOnlyToeInput');
+  const pitdevFieldOnlySubdrillingLabel = qs('pitdevFieldOnlySubdrillingLabel');
+  const pitdevFieldOnlySubdrillingInput = qs('pitdevFieldOnlySubdrillingInput');
+  const pitdevFieldOnlyFormula = qs('pitdevFieldOnlyFormula');
+  const pitdevFieldOnlyOptionsSubmit = qs('pitdevFieldOnlyOptionsSubmit');
+  const pitdevFieldOnlyOptionsError = qs('pitdevFieldOnlyOptionsError');
   const pitdevDownloadLink = qs('pitdevDownloadLink');
   const pitdevStatusBox = qs('pitdevStatusBox');
   const pitdevStatusText = qs('pitdevStatusText');
@@ -743,6 +762,14 @@ export async function bootstrapApp() {
     pitdevGenerateBtn.textContent = ui.pitdev_action;
     pitdevFieldOnlyBtn.textContent = ui.pitdev_field_only_action;
     pitdevFieldOnlyHint.textContent = ui.pitdev_field_only_hint;
+    pitdevFieldOnlyOptionsKicker.textContent = ui.pitdev_field_only_options_kicker;
+    pitdevFieldOnlyOptionsTitle.textContent = ui.pitdev_field_only_options_title;
+    pitdevFieldOnlyOptionsHint.textContent = ui.pitdev_field_only_options_hint;
+    pitdevFieldOnlyToeLabel.textContent = ui.pitdev_field_only_toe_label;
+    pitdevFieldOnlySubdrillingLabel.textContent = ui.pitdev_field_only_subdrilling_label;
+    pitdevFieldOnlyFormula.textContent = ui.pitdev_field_only_formula;
+    pitdevFieldOnlyOptionsSubmit.textContent = ui.pitdev_field_only_submit;
+    pitdevFieldOnlyOptionsError.textContent = ui.pitdev_field_only_options_invalid;
     pitdevDownloadLink.textContent = `${ui.pitdev_download_prefix} ${state.pitdevOutputFileName}`;
     executedOptionsTitle.textContent = ui.executed_options_title;
     executedOptionsHint.textContent = ui.executed_options_hint;
@@ -850,6 +877,8 @@ export async function bootstrapApp() {
     state.pitdevOutputFileName = config.output.pitdev_file_name;
     pitdevOptions.hidden = true;
     pitdevOptionsError.hidden = true;
+    pitdevFieldOnlyOptions.hidden = true;
+    pitdevFieldOnlyOptionsError.hidden = true;
     pitdevDownloadLink.hidden = true;
   };
 
@@ -884,6 +913,8 @@ export async function bootstrapApp() {
     pitdevOptionsError.hidden = true;
     pitdevToeElevationInput.value = '';
     pitdevSubdrillingValueInput.value = '0';
+    pitdevFieldOnlyToeInput.value = '';
+    pitdevFieldOnlySubdrillingInput.value = '';
     clearPitdevOutput();
     renderLanguage();
   };
@@ -932,9 +963,7 @@ export async function bootstrapApp() {
     }
   });
 
-  pitdevFieldOnlyBtn.addEventListener('click', async () => {
-    if (!state.pitdevField) return;
-
+  const runPitdevFieldOnly = async (fieldOnlyOptions) => {
     try {
       clearPitdevOutput();
       state.pitdevPhase = 'working';
@@ -942,7 +971,7 @@ export async function bootstrapApp() {
       renderLanguage();
 
       await new Promise((resolve) => setTimeout(resolve, 0));
-      const result = await runPitdevFieldOnlyPipeline({ config, fieldFile: state.pitdevField });
+      const result = await runPitdevFieldOnlyPipeline({ config, fieldFile: state.pitdevField, fieldOnlyOptions });
       const blob = new Blob([result.buffer], {
         type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       });
@@ -966,7 +995,38 @@ export async function bootstrapApp() {
       renderLanguage();
       console.error(error);
     }
+  };
+
+  pitdevFieldOnlyBtn.addEventListener('click', () => {
+    if (!state.pitdevField) return;
+
+    clearPitdevOutput();
+    pitdevFieldOnlyOptions.hidden = false;
+    pitdevFieldOnlyOptionsError.hidden = true;
+    pitdevFieldOnlyToeInput.focus();
   });
+
+  pitdevFieldOnlyOptions.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!state.pitdevField) return;
+
+    let fieldOnlyOptions;
+    try {
+      fieldOnlyOptions = validatePitdevFieldOnlyOptions({
+        toeElevation: pitdevFieldOnlyToeInput.value,
+        subdrilling: pitdevFieldOnlySubdrillingInput.value,
+      }, config);
+    } catch (error) {
+      console.error(error);
+      pitdevFieldOnlyOptionsError.hidden = false;
+      return;
+    }
+
+    pitdevFieldOnlyOptionsError.hidden = true;
+    pitdevFieldOnlyOptions.hidden = true;
+    await runPitdevFieldOnly(fieldOnlyOptions);
+  });
+
 
   generateBtn.addEventListener('click', async () => {
     if (!state.mvv || !state.rd) return;

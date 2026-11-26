@@ -190,10 +190,14 @@ IDs do levantamento ausentes no plano são furos auxiliares. A interface solicit
 
 ### Organização somente do levantamento para O-PitDev
 
-- A ação `Organizar somente o levantado` exige apenas o arquivo de campo `.csv` ou `.txt`.
+- A ação `Organizar somente o levantado` exige apenas o arquivo de campo `.csv` ou `.txt`. Antes de gerar, abre dois campos opcionais: `Cota do pé (m)` e `Subfuração (m)`.
 - O plano planejado não é lido, validado nem solicitado nesse modo.
 - A validação continua exigindo `ID`, `Y`, `X` e `Z` numéricos nas posições configuradas, aceitando uma quinta posição somente quando vazia.
 - A saída preserva a ordem do levantamento e normaliza IDs numéricos conforme `normalizeIdValue` (por exemplo, `097` torna-se `97`); IDs textuais são preservados.
+- Cota do pé vazia: a saída contém somente `ID`, `Y`, `X` e `Z`; a subfuração informada nesse caso é ignorada.
+- Cota do pé informada: a cota deve ser maior que zero (vírgula decimal aceita). A saída acrescenta `z_toe` (a cota do pé em todas as linhas), `subfuracao` (valor informado, ou `0` quando vazio; deve ser zero ou maior) e `profundidade = Z − z_toe + subfuracao`, com três casas decimais.
+- Texto não numérico nos campos, cota do pé não positiva ou subfuração negativa interrompem a organização com mensagem explícita. Profundidade calculada igual ou menor que zero também interrompe a organização, sem gerar workbook.
+- O log `LOG_LEVANTAMENTO_O-PITDEV` registra a cota do pé e a subfuração aplicadas, além da fórmula, quando a profundidade é calculada.
 - A saída possui `ID`, `Y`, `X` e `Z` na aba `LEVANTAMENTO_O-PITDEV` e o log de origem na aba `LOG_LEVANTAMENTO_O-PITDEV`.
 - O arquivo gerado é `LEVANTAMENTO_O-PITDEV_ORGANIZADO.xlsx`.
 

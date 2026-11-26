@@ -386,11 +386,19 @@ function addPitdevFieldOnlyLogSheet(workbook, summary, config, metadata) {
   sheet.getCell('A2').value = config.output.labels.pitdev_field_only_count;
   sheet.getCell('B2').value = summary.fieldOnlyCount;
 
-  [
+  const metadataEntries = [
     [config.output.labels.pitdev_field_only_source_label, metadata.fieldFile],
     [config.output.labels.pitdev_field_only_generated_label, metadata.generatedAt],
     [config.output.labels.pitdev_field_only_file_label, metadata.outputPath],
-  ].forEach(([label, value], index) => {
+  ];
+  if (summary.depthIncluded) {
+    metadataEntries.push(
+      [config.output.labels.pitdev_field_only_toe_label, summary.toeElevation],
+      [config.output.labels.pitdev_field_only_subdrilling_label, summary.subdrilling],
+      [config.output.labels.pitdev_field_only_depth_formula_label, config.output.labels.pitdev_field_only_depth_formula],
+    );
+  }
+  metadataEntries.forEach(([label, value], index) => {
     sheet.getCell(`D${index + 2}`).value = label;
     sheet.getCell(`E${index + 2}`).value = value;
   });
@@ -405,7 +413,7 @@ function addPitdevFieldOnlyLogSheet(workbook, summary, config, metadata) {
   ['B', 'E'].forEach((column) => { sheet.getColumn(column).width = 42; });
 }
 
-export async function createPitdevFieldOnlyWorkbookBuffer({ config, pitdevFieldOnlyRows, summary, metadata }) {
+export async function createPitdevFieldOnlyWorkbookBuffer({ config, pitdevFieldOnlyRows, columns = config.columns.pitdev_field_only, summary, metadata }) {
   const ExcelJS = getExcelJS();
   const workbook = new ExcelJS.Workbook();
   workbook.creator = 'MVV O-PitDev GitHub Pages';
@@ -416,7 +424,7 @@ export async function createPitdevFieldOnlyWorkbookBuffer({ config, pitdevFieldO
   addTableSheet(
     workbook,
     config.output.sheets.pitdev_field_only,
-    config.columns.pitdev_field_only,
+    columns,
     pitdevFieldOnlyRows,
     config,
   );
