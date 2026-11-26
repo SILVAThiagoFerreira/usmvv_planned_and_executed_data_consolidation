@@ -175,15 +175,6 @@
       "Y",
       "X",
       "Z"
-    ],
-    "pitdev_field_only_depth": [
-      "ID",
-      "Y",
-      "X",
-      "Z",
-      "z_toe",
-      "subfuracao",
-      "profundidade"
     ]
   },
   "pitdev": {
@@ -191,7 +182,8 @@
       "default_subdrilling": 0,
       "toe_column": "z_toe",
       "subdrilling_column": "subfuracao",
-      "depth_column": "profundidade"
+      "depth_column": "profundidade",
+      "diameter_column": "diametro"
     },
     "plan_columns": {
       "id": ["ID"],
@@ -208,6 +200,10 @@
     },
     "subdrill_suggestion": {
       "source_field": "subdrill",
+      "tie_break": "first_valid_in_document"
+    },
+    "diameter_suggestion": {
+      "source_field": "diameter",
       "tie_break": "first_valid_in_document"
     },
     "angle_reference_degrees": 90
@@ -358,6 +354,7 @@
       "z_toe",
       "subfuracao",
       "profundidade",
+      "diametro",
       "Tampao",
       "Carga",
       "Y_RD",
@@ -422,6 +419,7 @@
       "pitdev_field_only_source_label": "Levantamento",
       "pitdev_field_only_generated_label": "Gerado em",
       "pitdev_field_only_file_label": "Arquivo",
+      "pitdev_field_only_diameter_label": "Diâmetro aplicado",
       "pitdev_field_only_toe_label": "Cota do pé aplicada (m)",
       "pitdev_field_only_subdrilling_label": "Subfuração aplicada (m)",
       "pitdev_field_only_depth_formula_label": "Fórmula da profundidade",
@@ -468,6 +466,8 @@
         "pitdev_field_only_formula": "Profundidade = Z − cota do pé + subfuração. Subfuração vazia = 0.",
         "pitdev_field_only_submit": "Organizar levantado",
         "pitdev_field_only_options_invalid": "Cota do pé deve ser maior que zero (ou vazia) e subfuração deve ser zero ou maior (ou vazia). A profundidade calculada deve ser maior que zero.",
+        "pitdev_field_only_diameter_label": "Diâmetro",
+        "pitdev_field_only_suggestion_diameter": "diâmetro {value} ({frequency} de {validCount} valores de {column})",
         "pitdev_field_only_suggestion": "Sugestão do plano: {parts}. Você pode alterar antes de organizar.",
         "pitdev_field_only_suggestion_toe": "pé {value} m ({frequency} de {validCount} valores de {column})",
         "pitdev_field_only_suggestion_sub": "subfuração {value} m ({frequency} de {validCount} valores de {column})",
@@ -516,6 +516,7 @@
           "field_only_toe": "Cota do pé",
           "field_only_subdrilling": "Subfuração",
           "field_only_depth": "Profundidade",
+          "field_only_diameter": "Diâmetro",
           "matched_count": "Consolidadas",
           "field_without_plan_count": "Campo sem plano",
           "plan_without_field_count": "Plano sem campo",
@@ -658,6 +659,8 @@
         "pitdev_field_only_formula": "Depth = Z − toe elevation + subdrilling. Empty subdrilling = 0.",
         "pitdev_field_only_submit": "Organize survey",
         "pitdev_field_only_options_invalid": "Toe elevation must be greater than zero (or empty) and subdrilling must be zero or greater (or empty). The calculated depth must also be greater than zero.",
+        "pitdev_field_only_diameter_label": "Diameter",
+        "pitdev_field_only_suggestion_diameter": "diameter {value} ({frequency} of {validCount} values in {column})",
         "pitdev_field_only_suggestion": "Plan suggestion: {parts}. You can change it before organizing.",
         "pitdev_field_only_suggestion_toe": "toe {value} m ({frequency} of {validCount} values in {column})",
         "pitdev_field_only_suggestion_sub": "subdrilling {value} m ({frequency} of {validCount} values in {column})",
@@ -706,6 +709,7 @@
           "field_only_toe": "Toe elevation",
           "field_only_subdrilling": "Subdrilling",
           "field_only_depth": "Depth",
+          "field_only_diameter": "Diameter",
           "matched_count": "Consolidated",
           "field_without_plan_count": "Survey without plan",
           "plan_without_field_count": "Plan without survey",
@@ -848,6 +852,8 @@
         "pitdev_field_only_formula": "深度 = Z − 孔底标高 + 超深。超深留空时为 0。",
         "pitdev_field_only_submit": "整理现场测量",
         "pitdev_field_only_options_invalid": "孔底标高必须大于零（或留空），超深必须大于或等于零（或留空）。计算出的深度也必须大于零。",
+        "pitdev_field_only_diameter_label": "直径",
+        "pitdev_field_only_suggestion_diameter": "直径 {value}（{validCount} 个有效值中出现 {frequency} 次，列 {column}）",
         "pitdev_field_only_suggestion": "计划建议：{parts}。整理前可修改。",
         "pitdev_field_only_suggestion_toe": "孔底标高 {value} 米（{validCount} 个有效值中出现 {frequency} 次，列 {column}）",
         "pitdev_field_only_suggestion_sub": "超深 {value} 米（{validCount} 个有效值中出现 {frequency} 次，列 {column}）",
@@ -896,6 +902,7 @@
           "field_only_toe": "孔底标高",
           "field_only_subdrilling": "超深",
           "field_only_depth": "深度",
+          "field_only_diameter": "直径",
           "matched_count": "已整合",
           "field_without_plan_count": "测量无计划",
           "plan_without_field_count": "计划无测量",

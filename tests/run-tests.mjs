@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { buildConsolidatedRows, buildMvvPlanRows, buildPitdevFieldOnlyRows, buildPitdevRows, buildRdIdWarnings, buildRdOnlyRows, buildRdRows, buildRdSkippedWarnings, deduplicateRdRows, partitionImportableHoleRows, suggestPitdevSubdrilling, suggestPitdevToeElevation } from '../src/processor.js';
+import { buildConsolidatedRows, buildMvvPlanRows, buildPitdevFieldOnlyRows, buildPitdevRows, buildRdIdWarnings, buildRdOnlyRows, buildRdRows, buildRdSkippedWarnings, deduplicateRdRows, partitionImportableHoleRows, suggestPitdevDiameter, suggestPitdevSubdrilling, suggestPitdevToeElevation } from '../src/processor.js';
 import { detectMvvWorkbookProfile, validateMvvPlanSource, validatePitdevFieldOnlyOptions, validatePitdevPlanSource, validateRdSource } from '../src/validator.js';
 import { readRdFile } from '../src/reader.js';
 import { getNumericFormatForHeader } from '../src/writer.js';
@@ -565,10 +565,10 @@ test('O-PitDev organizes the field survey without a plan and preserves order', (
 
 test('O-PitDev field-only options: blank toe elevation means ID, Y, X and Z only and blank subdrilling defaults to zero', () => {
   const fieldOnlyConfig = { pitdev: { field_only: { default_subdrilling: 0 } } };
-  assert.deepEqual(validatePitdevFieldOnlyOptions({ toeElevation: '', subdrilling: '' }, fieldOnlyConfig), { toeElevation: null, subdrilling: null });
-  assert.deepEqual(validatePitdevFieldOnlyOptions({ toeElevation: '  ', subdrilling: '2' }, fieldOnlyConfig), { toeElevation: null, subdrilling: null });
-  assert.deepEqual(validatePitdevFieldOnlyOptions({ toeElevation: '285,5', subdrilling: '' }, fieldOnlyConfig), { toeElevation: 285.5, subdrilling: 0 });
-  assert.deepEqual(validatePitdevFieldOnlyOptions({ toeElevation: 290, subdrilling: '1.5' }, fieldOnlyConfig), { toeElevation: 290, subdrilling: 1.5 });
+  assert.deepEqual(validatePitdevFieldOnlyOptions({ toeElevation: '', subdrilling: '' }, fieldOnlyConfig), { toeElevation: null, subdrilling: null, diameter: null });
+  assert.deepEqual(validatePitdevFieldOnlyOptions({ toeElevation: '  ', subdrilling: '2' }, fieldOnlyConfig), { toeElevation: null, subdrilling: null, diameter: null });
+  assert.deepEqual(validatePitdevFieldOnlyOptions({ toeElevation: '285,5', subdrilling: '' }, fieldOnlyConfig), { toeElevation: 285.5, subdrilling: 0, diameter: null });
+  assert.deepEqual(validatePitdevFieldOnlyOptions({ toeElevation: 290, subdrilling: '1.5' }, fieldOnlyConfig), { toeElevation: 290, subdrilling: 1.5, diameter: null });
   assert.throws(() => validatePitdevFieldOnlyOptions({ toeElevation: '0', subdrilling: '' }, fieldOnlyConfig), /Cota do pé/);
   assert.throws(() => validatePitdevFieldOnlyOptions({ toeElevation: '12m', subdrilling: '' }, fieldOnlyConfig), /Cota do pé/);
   assert.throws(() => validatePitdevFieldOnlyOptions({ toeElevation: '290', subdrilling: '-1' }, fieldOnlyConfig), /Subfuração/);
@@ -577,7 +577,6 @@ test('O-PitDev field-only options: blank toe elevation means ID, Y, X and Z only
 
 test('O-PitDev field-only options and depth columns are configured for every UI language', () => {
   assert.deepEqual(projectConfig.columns.pitdev_field_only, ['ID', 'Y', 'X', 'Z']);
-  assert.deepEqual(projectConfig.columns.pitdev_field_only_depth, ['ID', 'Y', 'X', 'Z', 'z_toe', 'subfuracao', 'profundidade']);
   assert.equal(projectConfig.pitdev.field_only.default_subdrilling, 0);
   assert.equal(projectConfig.pitdev.field_only.toe_column, 'z_toe');
   assert.equal(projectConfig.pitdev.field_only.subdrilling_column, 'subfuracao');
@@ -607,7 +606,7 @@ test('O-PitDev field survey without toe elevation keeps only ID, Y, X and Z', ()
     output: { sheets: { pitdev_field_only: 'LEVANTAMENTO_O-PITDEV' } },
   };
 
-  const result = buildPitdevFieldOnlyRows(field, { rowCount: 1 }, config, { toeElevation: null, subdrilling: null });
+  const result = buildPitdevFieldOnlyRows(field, { rowCount: 1 }, config, { toeElevation: null, subdrilling: null, diameter: null });
 
   assert.deepEqual(result.rows, [{ ID: 717, Y: 8930336.609, X: 748680.663, Z: 187.726 }]);
   assert.deepEqual(result.summary.outputColumns, ['ID', 'Y', 'X', 'Z']);
@@ -731,6 +730,73 @@ test('O-PitDev plan suggestion is configured for Sub Drill and every UI language
     }
   }
   assert.match(projectConfig.ui.languages.pt.pitdev_field_only_suggestion, /\{parts\}/);
+});
+
+test('O-PitDev suggests the most frequent Diameter of the plan and keeps the first value on a tie', () => {
+  const suggestionConfig = { pitdev: { diameter_suggestion: { source_field: 'diameter', tie_break: 'first_valid_in_document' } } };
+  const rawPlan = {
+    headers: ['ID', 'Diameter'],
+    rows: [
+      { sourceRow: 2, blank: false, values: [1, 115] },
+      { sourceRow: 3, blank: false, values: [2, 110] },
+      { sourceRow: 4, blank: false, values: [3, 110] },
+      { sourceRow: 5, blank: false, values: [4, 115] },
+      { sourceRow: 6, blank: false, values: [5, 89] },
+    ],
+  };
+
+  const suggestion = suggestPitdevDiameter(rawPlan, { columns: { diameter: 1 } }, suggestionConfig);
+
+  assert.deepEqual(suggestion, {
+    value: 115,
+    frequency: 2,
+    validCount: 5,
+    distinctValueCount: 3,
+    sourceField: 'diameter',
+    sourceColumn: 'Diameter',
+    tieBreak: 'first_valid_in_document',
+  });
+});
+
+test('O-PitDev validates the field-only diameter option and keeps it optional', () => {
+  const fieldOnlyConfig = { pitdev: { field_only: { default_subdrilling: 0 } } };
+  assert.deepEqual(validatePitdevFieldOnlyOptions({ toeElevation: '', subdrilling: '', diameter: '' }, fieldOnlyConfig), { toeElevation: null, subdrilling: null, diameter: null });
+  assert.deepEqual(validatePitdevFieldOnlyOptions({ toeElevation: '', subdrilling: '', diameter: '115,5' }, fieldOnlyConfig), { toeElevation: null, subdrilling: null, diameter: 115.5 });
+  assert.throws(() => validatePitdevFieldOnlyOptions({ toeElevation: '', subdrilling: '', diameter: '0' }, fieldOnlyConfig), /Diâmetro/);
+  assert.throws(() => validatePitdevFieldOnlyOptions({ toeElevation: '', subdrilling: '', diameter: 'abc' }, fieldOnlyConfig), /Diâmetro/);
+});
+
+test('O-PitDev field survey adds diametro after XYZ, with or without toe elevation', () => {
+  const field = {
+    rows: [
+      { sourceLine: 1, values: ['717', '8930336.609', '748680.663', '317.726', ''] },
+    ],
+  };
+  const config = {
+    input: { pitdev_field_positions: pitdevFieldPositions },
+    columns: { pitdev_field_only: ['ID', 'Y', 'X', 'Z'] },
+    pitdev: { field_only: { default_subdrilling: 0, toe_column: 'z_toe', subdrilling_column: 'subfuracao', depth_column: 'profundidade', diameter_column: 'diametro' } },
+    output: { sheets: { pitdev_field_only: 'LEVANTAMENTO_O-PITDEV' } },
+  };
+
+  const onlyDiameter = buildPitdevFieldOnlyRows(field, { rowCount: 1 }, config, { toeElevation: null, subdrilling: null, diameter: 115 });
+  assert.deepEqual(onlyDiameter.rows, [{ ID: 717, Y: 8930336.609, X: 748680.663, Z: 317.726, diametro: 115 }]);
+  assert.deepEqual(onlyDiameter.summary.outputColumns, ['ID', 'Y', 'X', 'Z', 'diametro']);
+  assert.equal(onlyDiameter.summary.diameterIncluded, true);
+
+  const both = buildPitdevFieldOnlyRows(field, { rowCount: 1 }, config, { toeElevation: 290, subdrilling: 1, diameter: 115 });
+  assert.deepEqual(both.summary.outputColumns, ['ID', 'Y', 'X', 'Z', 'diametro', 'z_toe', 'subfuracao', 'profundidade']);
+  assert.deepEqual(both.rows, [{ ID: 717, Y: 8930336.609, X: 748680.663, Z: 317.726, diametro: 115, z_toe: 290, subfuracao: 1, profundidade: 28.726 }]);
+});
+
+test('O-PitDev plan suggestion includes Diameter and the diameter column is configured for every UI language', () => {
+  assert.equal(projectConfig.pitdev.diameter_suggestion.source_field, 'diameter');
+  assert.equal(projectConfig.pitdev.field_only.diameter_column, 'diametro');
+  for (const language of Object.values(projectConfig.ui.languages)) {
+    assert.equal(typeof language.pitdev_field_only_diameter_label, 'string');
+    assert.equal(typeof language.pitdev_field_only_suggestion_diameter, 'string');
+    assert.equal(typeof language.pitdev_metrics.field_only_diameter, 'string');
+  }
 });
 
 test('legacy branding is removed', () => {

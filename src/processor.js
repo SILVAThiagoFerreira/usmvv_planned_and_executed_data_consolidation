@@ -435,19 +435,7 @@ export function suggestPitdevToeElevation(rawPlan, planValidation, config) {
   };
 }
 
-// Moda da coluna Sub Drill do plano (linhas em branco são ignoradas).
-// Retorna null quando o plano não tem a coluna ou não tem valores preenchidos.
-export function suggestPitdevSubdrilling(rawPlan, planValidation, config) {
-  const suggestionConfig = config?.pitdev?.subdrill_suggestion;
-  if (!suggestionConfig) {
-    throw new Error('Configuração inválida: pitdev.subdrill_suggestion');
-  }
-  if (suggestionConfig.tie_break !== 'first_valid_in_document') {
-    throw new Error(`Configuração inválida: desempate da sugestão de subfuração (${suggestionConfig.tie_break || 'ausente'})`);
-  }
-  const sourcePosition = planValidation?.subdrillColumn;
-  if (!Number.isInteger(sourcePosition)) return null;
-
+function suggestPlanMode(rawPlan, sourcePosition, suggestionConfig) {
   const sourceColumn = asText(rawPlan.headers?.[sourcePosition]) || suggestionConfig.source_field;
   const frequencies = new Map();
   let validCount = 0;
@@ -482,6 +470,37 @@ export function suggestPitdevSubdrilling(rawPlan, planValidation, config) {
     sourceColumn,
     tieBreak: suggestionConfig.tie_break,
   };
+}
+
+// Moda da coluna Sub Drill do plano (linhas em branco são ignoradas).
+// Retorna null quando o plano não tem a coluna ou não tem valores preenchidos.
+export function suggestPitdevSubdrilling(rawPlan, planValidation, config) {
+  const suggestionConfig = config?.pitdev?.subdrill_suggestion;
+  if (!suggestionConfig) {
+    throw new Error('Configuração inválida: pitdev.subdrill_suggestion');
+  }
+  if (suggestionConfig.tie_break !== 'first_valid_in_document') {
+    throw new Error(`Configuração inválida: desempate da sugestão de subfuração (${suggestionConfig.tie_break || 'ausente'})`);
+  }
+  const sourcePosition = planValidation?.subdrillColumn;
+  if (!Number.isInteger(sourcePosition)) return null;
+  return suggestPlanMode(rawPlan, sourcePosition, suggestionConfig);
+}
+
+// Moda da coluna Diameter do plano. Retorna null somente se não houver nenhum valor.
+export function suggestPitdevDiameter(rawPlan, planValidation, config) {
+  const suggestionConfig = config?.pitdev?.diameter_suggestion;
+  if (!suggestionConfig) {
+    throw new Error('Configuração inválida: pitdev.diameter_suggestion');
+  }
+  if (suggestionConfig.tie_break !== 'first_valid_in_document') {
+    throw new Error(`Configuração inválida: desempate da sugestão de diâmetro (${suggestionConfig.tie_break || 'ausente'})`);
+  }
+  const sourcePosition = planValidation?.columns?.diameter;
+  if (!Number.isInteger(sourcePosition)) {
+    throw new Error('Plano O-PitDev: coluna Diameter ausente para sugerir o diâmetro');
+  }
+  return suggestPlanMode(rawPlan, sourcePosition, suggestionConfig);
 }
 
 export function buildPitdevRows(rawField, rawPlan, fieldValidation, planValidation, config, auxiliaryOptions = null, toeSuggestion = null) {
@@ -573,23 +592,40 @@ export function buildPitdevRows(rawField, rawPlan, fieldValidation, planValidati
 export function buildPitdevFieldOnlyRows(rawField, fieldValidation, config, options = null) {
   const [idColumn, yColumn, xColumn, zColumn] = config.columns.pitdev_field_only;
   const positions = getPitdevFieldPositions(config);
-  const hasDepth = options !== null && options !== undefined && options.toeElevation !== null && options.toeElevation !== undefined;
+  const hasDepth = options?.toeElevation !== null && options?.toeElevation !== undefined;
+  const hasDiameter = options?.diameter !== null && options?.diameter !== undefined;
   const toeElevation = hasDepth ? Number(options.toeElevation) : null;
   const subdrilling = hasDepth ? Number(options.subdrilling) : null;
+  const diameter = hasDiameter ? Number(options.diameter) : null;
 
   if (hasDepth && (!Number.isFinite(toeElevation) || toeElevation <= 0 || !Number.isFinite(subdrilling) || subdrilling < 0)) {
     throw new Error('Cota do pé ou subfuração do levantamento inválidas');
+  }
+  if (hasDiameter && (!Number.isFinite(diameter) || diameter <= 0)) {
+    throw new Error('Diâmetro do levantamento inválido');
   }
 
   const fieldOnlyConfig = config.pitdev?.field_only;
   const toeKey = hasDepth ? fieldOnlyConfig?.toe_column : null;
   const subdrillingKey = hasDepth ? fieldOnlyConfig?.subdrilling_column : null;
   const depthKey = hasDepth ? fieldOnlyConfig?.depth_column : null;
-  const outputColumns = hasDepth ? config.columns.pitdev_field_only_depth : config.columns.pitdev_field_only;
+  const diameterKey = hasDiameter ? fieldOnlyConfig?.diameter_column : null;
   if (hasDepth && (!toeKey || !subdrillingKey || !depthKey)) {
     throw new Error('Configuração inválida: pitdev.field_only (toe_column, subdrilling_column, depth_column)');
   }
+  if (hasDiameter && !diameterKey) {
+    throw new Error('Configuração inválida: pitdev.field_only.diameter_column');
+  }
 
+  // Ordem: ID, Y, X, Z; depois diâmetro (se informado); depois z_toe, subfuracao e profundidade (se houver cota do pé).
+  const outputColumns = [
+    idColumn,
+    yColumn,
+    xColumn,
+    zColumn,
+    ...(hasDiameter ? [diameterKey] : []),
+    ...(hasDepth ? [toeKey, subdrillingKey, depthKey] : []),
+  ];
   const rows = [];
 
   for (const row of rawField.rows) {
@@ -602,6 +638,10 @@ export function buildPitdevFieldOnlyRows(rawField, fieldValidation, config, opti
       [xColumn]: toNumber(row.values[positions.x], context, 'X'),
       [zColumn]: z,
     };
+
+    if (hasDiameter) {
+      output[diameterKey] = diameter;
+    }
 
     if (hasDepth) {
       const depth = Number((z - toeElevation + subdrilling).toFixed(3));
@@ -625,6 +665,8 @@ export function buildPitdevFieldOnlyRows(rawField, fieldValidation, config, opti
       depthIncluded: hasDepth,
       toeElevation,
       subdrilling,
+      diameterIncluded: hasDiameter,
+      diameter,
       outputColumns,
       sheetName: config.output.sheets.pitdev_field_only,
     },

@@ -391,6 +391,9 @@ function addPitdevFieldOnlyLogSheet(workbook, summary, config, metadata) {
     [config.output.labels.pitdev_field_only_generated_label, metadata.generatedAt],
     [config.output.labels.pitdev_field_only_file_label, metadata.outputPath],
   ];
+  if (summary.diameterIncluded) {
+    metadataEntries.push([config.output.labels.pitdev_field_only_diameter_label, summary.diameter]);
+  }
   if (summary.depthIncluded) {
     metadataEntries.push(
       [config.output.labels.pitdev_field_only_toe_label, summary.toeElevation],

@@ -59,7 +59,7 @@ Quando há IDs somente no levantamento, `app.js` solicita a cota do pé e a subf
 
 ## Sequencia O-PitDev somente levantado
 
-0. Ao anexar o plano planejado, `src/app.js` chama `readPitdevPlanSuggestion` (`src/pipeline.js`), que lê e valida o plano e calcula as modas de `Z Toe` e `Sub Drill` (`suggestPitdevToeElevation` e `suggestPitdevSubdrilling` em `src/processor.js`). Os valores preenchem o formulário do levantado e podem ser alterados.
+0. Ao anexar o plano planejado, `src/app.js` chama `readPitdevPlanSuggestion` (`src/pipeline.js`), que lê e valida o plano e calcula as modas de `Z Toe` e `Sub Drill` (`suggestPitdevToeElevation`, `suggestPitdevSubdrilling` e `suggestPitdevDiameter` em `src/processor.js`). Os valores preenchem o formulário do levantado e podem ser alterados.
 1. O usuario anexa somente o `Levantamento de Campo Enaex` (`.csv` ou `.txt`) e, opcionalmente, informa cota do pé e subfuração no formulário que abre ao clicar em `Organizar somente o levantado`.
 2. `src/reader.js` le as posições configuradas `ID`, `Y`, `X` e `Z` e preserva a ordem original.
 3. `src/validator.js` valida quantidade de campos, quinta posição vazia, IDs unicos e coordenadas numericas, e normaliza as opções (`validatePitdevFieldOnlyOptions`: cota do pé vazia ou positiva; subfuração vazia ou zero ou maior, padrão `0`).

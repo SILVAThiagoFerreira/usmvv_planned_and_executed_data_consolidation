@@ -1,6 +1,6 @@
 import { readMvvFile, readPitdevFieldFile, readPitdevPlanFile, readRdFile } from './reader.js?v=20261126-field-only-toe-1';
 import { validateMvvPlanSource, validateMvvSource, validatePitdevFieldOnlyOptions, validatePitdevFieldSource, validatePitdevPlanSource, validateRdSource } from './validator.js?v=20261126-field-only-toe-1';
-import { buildConsolidatedRows, buildMvvPlanRows, buildMvvRows, buildPitdevFieldOnlyRows, buildPitdevRows, buildRdIdWarnings, buildRdOnlyRows, buildRdRows, buildRdSkippedWarnings, deduplicateRdRows, partitionImportableHoleRows, resolveRdOnlyExportMode, suggestPitdevSubdrilling, suggestPitdevToeElevation } from './processor.js?v=20261126-field-only-toe-1';
+import { buildConsolidatedRows, buildMvvPlanRows, buildMvvRows, buildPitdevFieldOnlyRows, buildPitdevRows, buildRdIdWarnings, buildRdOnlyRows, buildRdRows, buildRdSkippedWarnings, deduplicateRdRows, partitionImportableHoleRows, resolveRdOnlyExportMode, suggestPitdevDiameter, suggestPitdevSubdrilling, suggestPitdevToeElevation } from './processor.js?v=20261126-field-only-toe-1';
 import { createMvvPlanWorkbookBuffer, createPitdevFieldOnlyWorkbookBuffer, createPitdevWorkbookBuffer, createRdOnlyWorkbookBuffer, createWorkbookBuffer } from './writer.js?v=20261126-field-only-toe-1';
 
 export async function runPipeline({ config, mvvFile, rdFile, unplannedDepthOptions = null }) {
@@ -135,6 +135,7 @@ export async function readPitdevPlanSuggestion({ config, planFile }) {
     planFile: rawPlan.fileName,
     toeElevation: suggestPitdevToeElevation(rawPlan, planValidation, config),
     subdrilling: suggestPitdevSubdrilling(rawPlan, planValidation, config),
+    diameter: suggestPitdevDiameter(rawPlan, planValidation, config),
   };
 }
 

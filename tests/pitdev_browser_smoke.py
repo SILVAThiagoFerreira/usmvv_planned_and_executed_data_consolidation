@@ -33,13 +33,13 @@ def read_toe_suggestion(plan_path: str) -> tuple[float, int, int]:
     return suggestion, counts[suggestion], len(values)
 
 
-def read_subdrilling_suggestion(plan_path: str) -> tuple[float, int, int]:
+def read_plan_mode(plan_path: str, column_name: str) -> tuple[float, int, int]:
     workbook = load_workbook(plan_path, read_only=True, data_only=True)
     try:
         sheet_name = next(name for name in workbook.sheetnames if str(name).strip().casefold() == "projeto perfuração")
         sheet = workbook[sheet_name]
         headers = list(next(sheet.iter_rows(min_row=1, max_row=1, values_only=True)))
-        sub_index = next(index for index, header in enumerate(headers) if str(header).strip().casefold() == "sub drill")
+        sub_index = next(index for index, header in enumerate(headers) if str(header).strip().casefold() == column_name.casefold())
         values: list[float] = []
         for row in sheet.iter_rows(min_row=2, values_only=True):
             raw = row[sub_index] if sub_index < len(row) else None
@@ -79,7 +79,8 @@ def main() -> int:
         if line.strip()
     ]
     expected_toe, expected_frequency, expected_valid_count = read_toe_suggestion(args.plan)
-    expected_subdrilling, expected_sub_frequency, expected_sub_valid_count = read_subdrilling_suggestion(args.plan)
+    expected_subdrilling, expected_sub_frequency, expected_sub_valid_count = read_plan_mode(args.plan, "Sub Drill")
+    expected_diameter, expected_diameter_frequency, expected_diameter_valid_count = read_plan_mode(args.plan, "Diameter")
     user_subdrilling = expected_subdrilling + 1
 
     with sync_playwright() as playwright:
@@ -103,6 +104,7 @@ def main() -> int:
         assert page.locator("#pitdevFieldOnlyToeInput").input_value() == format_input_number(expected_toe)
         assert page.locator("#pitdevFieldOnlySubdrillingInput").input_value() == format_input_number(expected_subdrilling)
         assert page.locator("#pitdevFieldOnlySuggestion").is_visible()
+        assert page.locator("#pitdevFieldOnlyDiameterInput").input_value() == format_input_number(expected_diameter)
         page.locator("#pitdevFieldOnlySubdrillingInput").fill(format_input_number(user_subdrilling))
         page.get_by_role("button", name="Organizar levantado").click()
         page.wait_for_function("document.querySelector('#pitdevStatusText')?.textContent?.includes('Levantamento organizado.')")
@@ -177,16 +179,17 @@ def main() -> int:
     field_only_workbook = load_workbook(field_only_download_path, data_only=True)
     assert field_only_workbook.sheetnames == ["LEVANTAMENTO_O-PITDEV", "LOG_LEVANTAMENTO_O-PITDEV"]
     field_only_sheet = field_only_workbook["LEVANTAMENTO_O-PITDEV"]
-    assert [cell.value for cell in field_only_sheet[1]] == ["ID", "Y", "X", "Z", "z_toe", "subfuracao", "profundidade"]
+    assert [cell.value for cell in field_only_sheet[1]] == ["ID", "Y", "X", "Z", "diametro", "z_toe", "subfuracao", "profundidade"]
     assert field_only_sheet.max_row == len(field_rows) + 1
     assert field_only_sheet[2][0].value == int(float(field_rows[0][0]))
     assert field_only_sheet[field_only_sheet.max_row][0].value == int(float(field_rows[-1][0]))
     field_only_z_by_id = {str(int(float(row[0]))): float(row[3]) for row in field_rows}
     for row_number in range(2, field_only_sheet.max_row + 1):
         hole_id = str(field_only_sheet.cell(row_number, 1).value)
-        assert field_only_sheet.cell(row_number, 5).value == expected_toe
-        assert field_only_sheet.cell(row_number, 6).value == user_subdrilling
-        assert round(field_only_sheet.cell(row_number, 7).value, 3) == round(field_only_z_by_id[hole_id] - expected_toe + user_subdrilling, 3)
+        assert field_only_sheet.cell(row_number, 5).value == expected_diameter
+        assert field_only_sheet.cell(row_number, 6).value == expected_toe
+        assert field_only_sheet.cell(row_number, 7).value == user_subdrilling
+        assert round(field_only_sheet.cell(row_number, 8).value, 3) == round(field_only_z_by_id[hole_id] - expected_toe + user_subdrilling, 3)
     print(f"ok - O-PitDev browser flow | rows={sheet.max_row - 1} | screenshot={screenshot_path}")
     download_path.unlink(missing_ok=True)
     field_only_download_path.unlink(missing_ok=True)

@@ -307,7 +307,8 @@ function parseStrictOptionalNumber(value, label) {
 }
 
 // Valida as opções de "Organizar somente o levantado".
-// Cota do pé vazia => sem colunas de profundidade (somente ID, Y, X, Z).
+// Diâmetro vazio => coluna diametro ausente; informado => coluna diametro com o valor.
+// Cota do pé vazia => sem colunas de profundidade (a subfuração informada é ignorada).
 // Subfuração vazia => 0 (config.pitdev.field_only.default_subdrilling).
 export function validatePitdevFieldOnlyOptions(rawOptions, config) {
   const fieldOnlyConfig = config?.pitdev?.field_only;
@@ -316,13 +317,16 @@ export function validatePitdevFieldOnlyOptions(rawOptions, config) {
     throw new Error('Configuração inválida: pitdev.field_only.default_subdrilling');
   }
 
+  const diameter = parseStrictOptionalNumber(rawOptions?.diameter, 'Diâmetro');
+  if (diameter !== null && diameter <= 0) throw new Error('Diâmetro deve ser maior que zero');
+
   const toe = parseStrictOptionalNumber(rawOptions?.toeElevation, 'Cota do pé');
-  if (toe === null) return { toeElevation: null, subdrilling: null };
+  if (toe === null) return { toeElevation: null, subdrilling: null, diameter };
   if (toe <= 0) throw new Error('Cota do pé deve ser maior que zero');
 
   const subdrilling = parseStrictOptionalNumber(rawOptions?.subdrilling, 'Subfuração');
   const resolvedSubdrilling = subdrilling === null ? defaultSubdrilling : subdrilling;
   if (resolvedSubdrilling < 0) throw new Error('Subfuração deve ser zero ou maior');
 
-  return { toeElevation: toe, subdrilling: resolvedSubdrilling };
+  return { toeElevation: toe, subdrilling: resolvedSubdrilling, diameter };
 }

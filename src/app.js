@@ -109,6 +109,7 @@ function renderPitdevSummary(summaryCards, languagePack, summary) {
       [languagePack.pitdev_metrics.field_only_count, summary.fieldOnlyCount],
       [languagePack.pitdev_metrics.field_only_columns_count, summary.outputColumns.length],
       ...depthCards,
+      ...(summary.diameterIncluded ? [[languagePack.pitdev_metrics.field_only_diameter, formatNumberForUi(summary.diameter)]] : []),
     ]
       .map(([label, value]) => `<article class="metric"><span>${label}</span><strong>${value}</strong></article>`)
       .join('');
@@ -328,6 +329,8 @@ export async function bootstrapApp() {
   const pitdevFieldOnlyToeInput = qs('pitdevFieldOnlyToeInput');
   const pitdevFieldOnlySubdrillingLabel = qs('pitdevFieldOnlySubdrillingLabel');
   const pitdevFieldOnlySubdrillingInput = qs('pitdevFieldOnlySubdrillingInput');
+  const pitdevFieldOnlyDiameterLabel = qs('pitdevFieldOnlyDiameterLabel');
+  const pitdevFieldOnlyDiameterInput = qs('pitdevFieldOnlyDiameterInput');
   const pitdevFieldOnlyFormula = qs('pitdevFieldOnlyFormula');
   const pitdevFieldOnlyOptionsSubmit = qs('pitdevFieldOnlyOptionsSubmit');
   const pitdevFieldOnlyOptionsError = qs('pitdevFieldOnlyOptionsError');
@@ -770,6 +773,7 @@ export async function bootstrapApp() {
     pitdevFieldOnlyOptionsHint.textContent = ui.pitdev_field_only_options_hint;
     pitdevFieldOnlyToeLabel.textContent = ui.pitdev_field_only_toe_label;
     pitdevFieldOnlySubdrillingLabel.textContent = ui.pitdev_field_only_subdrilling_label;
+    pitdevFieldOnlyDiameterLabel.textContent = ui.pitdev_field_only_diameter_label;
     pitdevFieldOnlyFormula.textContent = ui.pitdev_field_only_formula;
     pitdevFieldOnlyOptionsSubmit.textContent = ui.pitdev_field_only_submit;
     pitdevFieldOnlyOptionsError.textContent = ui.pitdev_field_only_options_invalid;
@@ -942,6 +946,12 @@ export async function bootstrapApp() {
             column: sub.sourceColumn,
           })
           : ui.pitdev_field_only_suggestion_sub_missing,
+        ...(suggestion.diameter ? [fillTemplate(ui.pitdev_field_only_suggestion_diameter, {
+          value: formatNumberForUi(suggestion.diameter.value),
+          frequency: suggestion.diameter.frequency,
+          validCount: suggestion.diameter.validCount,
+          column: suggestion.diameter.sourceColumn,
+        })] : []),
       ];
       pitdevFieldOnlySuggestion.textContent = fillTemplate(ui.pitdev_field_only_suggestion, { parts: parts.join('; ') });
     }
@@ -955,6 +965,7 @@ export async function bootstrapApp() {
     const usable = suggestion && !suggestion.error;
     pitdevFieldOnlyToeInput.value = usable ? String(suggestion.toeElevation.value) : '';
     pitdevFieldOnlySubdrillingInput.value = usable && suggestion.subdrilling ? String(suggestion.subdrilling.value) : '';
+    pitdevFieldOnlyDiameterInput.value = usable && suggestion.diameter ? String(suggestion.diameter.value) : '';
   }
 
   async function loadPlanSuggestion(file) {
@@ -970,6 +981,7 @@ export async function bootstrapApp() {
         planFile: result.planFile,
         toeElevation: result.toeElevation,
         subdrilling: result.subdrilling,
+        diameter: result.diameter,
       };
     } catch (error) {
       if (token !== state.pitdevPlanSuggestionToken) return;
@@ -1094,6 +1106,7 @@ export async function bootstrapApp() {
       fieldOnlyOptions = validatePitdevFieldOnlyOptions({
         toeElevation: pitdevFieldOnlyToeInput.value,
         subdrilling: pitdevFieldOnlySubdrillingInput.value,
+        diameter: pitdevFieldOnlyDiameterInput.value,
       }, config);
     } catch (error) {
       console.error(error);
