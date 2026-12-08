@@ -260,6 +260,7 @@
   },
   "matched_export": {
     "match_field": "Y_RD",
+    "type_field": "Type",
     "file_name_prefix": "MVV_RD_CONSOLIDADO_Y_RD",
     "added_file_suffix": "ADDED",
     "default_type_mode": "both",

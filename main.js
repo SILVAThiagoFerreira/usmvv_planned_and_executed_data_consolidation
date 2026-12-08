@@ -1,4 +1,4 @@
-import { bootstrapApp } from './src/app.js?v=20261208-matched-export-2';
+import { bootstrapApp } from './src/app.js?v=20261208-matched-export-3';
 
 window.addEventListener('DOMContentLoaded', async () => {
   try {

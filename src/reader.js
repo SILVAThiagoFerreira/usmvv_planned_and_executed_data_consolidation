@@ -1,4 +1,4 @@
-import { asText, isBlank } from './utils.js?v=20261208-matched-export-2';
+import { asText, isBlank } from './utils.js?v=20261208-matched-export-3';
 
 function getExcelJS() {
   if (!globalThis.ExcelJS || !globalThis.ExcelJS.Workbook) {

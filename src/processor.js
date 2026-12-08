@@ -1,4 +1,4 @@
-import { asText, compareHoleKeys, dipNumber, firstNonBlank, isBlank, getPitdevFieldPositions, normalizeHoleKey, normalizeIdValue, optionalNumber, prefixFromId, toNumber } from './utils.js?v=20261208-matched-export-2';
+import { asText, compareHoleKeys, dipNumber, firstNonBlank, isBlank, getPitdevFieldPositions, normalizeHoleKey, normalizeIdValue, optionalNumber, prefixFromId, toNumber } from './utils.js?v=20261208-matched-export-3';
 
 export function buildMvvRows(rawMvv, config, validation) {
   const indexMap = validation.indexMap;

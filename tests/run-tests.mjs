@@ -933,7 +933,7 @@ test('plan CSV validation rejects incompatible headers, malformed IDs and collis
 
 test('CSV plan merge UI and configuration expose ordered multi-file import and the download contract', () => {
   const indexHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const cacheToken = '20261208-matched-export-2';
+  const cacheToken = '20261208-matched-export-3';
 
   assert.equal(projectConfig.files.plan_merge.accept, '.csv');
   assert.equal(projectConfig.plan_merge.number_header, 'Number');
@@ -1047,6 +1047,7 @@ test('matched export is configured, localized and wired in the page for every UI
   const appJs = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   const settings = projectConfig.matched_export;
   assert.equal(settings.match_field, 'Y_RD');
+  assert.equal(settings.type_field, 'Type');
   assert.deepEqual(Object.keys(settings.type_modes).sort(), ['both', 'pre_split', 'production']);
   assert.ok(settings.type_modes[settings.default_type_mode]);
   assert.deepEqual(settings.type_modes.both.types, ['Production', 'Pre-Splitting']);

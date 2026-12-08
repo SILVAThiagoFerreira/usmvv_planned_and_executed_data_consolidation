@@ -1,7 +1,7 @@
-import { loadConfig } from './config.js?v=20261208-matched-export-2';
-import { readPitdevPlanSuggestion, runMvvPlanPipeline, runPitdevFieldOnlyPipeline, runPitdevPipeline, runPipeline, runRdOnlyPipeline } from './pipeline.js?v=20261208-matched-export-2';
+import { loadConfig } from './config.js?v=20261208-matched-export-3';
+import { readPitdevPlanSuggestion, runMvvPlanPipeline, runPitdevFieldOnlyPipeline, runPitdevPipeline, runPipeline, runRdOnlyPipeline } from './pipeline.js?v=20261208-matched-export-3';
 import { runPlanMergePipeline } from './plan_merge_pipeline.js?v=20261001-csv-plan-merge-2';
-import { validatePitdevFieldOnlyOptions } from './validator.js?v=20261208-matched-export-2';
+import { validatePitdevFieldOnlyOptions } from './validator.js?v=20261208-matched-export-3';
 
 function qs(id) {
   const element = document.getElementById(id);
@@ -510,7 +510,20 @@ export async function bootstrapApp() {
   // Exportação filtrada: furos com correspondência Y_RD, tipo escolhido e, opcionalmente, furos Added.
   const readMatchedExportSelection = () => {
     const selected = document.querySelector('input[name="matchedType"]:checked');
-    return { typeMode: selected?.value, includeAdded: matchedIncludeAdded.checked };
+    if (!selected) throw new Error('Selecione um tipo de furo para a exportação filtrada');
+    return { typeMode: selected.value, includeAdded: matchedIncludeAdded.checked };
+  };
+
+  // Trocar o tipo ou o checkbox enquanto o formulário de Added está aberto invalida a seleção pendente.
+  const closeMatchedAddedForm = () => {
+    if (state.unplannedFlow !== 'matched') return;
+    state.unplannedFlow = null;
+    state.pendingMatchedSelection = null;
+    state.unplannedDepthOptions = null;
+    state.unplannedPreviewSummary = null;
+    unplannedOptions.hidden = true;
+    unplannedOptionsError.hidden = true;
+    updateMatchedExportUi();
   };
 
   const setDefaultMatchedExportOptions = () => {
@@ -1036,6 +1049,11 @@ export async function bootstrapApp() {
     state.unplannedPreviewSummary = null;
     unplannedOptions.hidden = true;
     unplannedOptionsError.hidden = true;
+    state.unplannedFlow = null;
+    state.pendingMatchedSelection = null;
+    state.matchedExportPhase = 'idle';
+    state.matchedExportMessage = null;
+    state.matchedExportResult = null;
     unplannedToeElevationInput.value = '';
     unplannedSubdrillingInput.value = formatNumberForUi(config.matching.unplanned_import.default_subdrilling);
     clearGeneratedOutput();
@@ -1353,6 +1371,8 @@ export async function bootstrapApp() {
     }
     generateBtn.click();
   });
+
+  matchedExportForm.querySelectorAll('input').forEach((input) => input.addEventListener('change', closeMatchedAddedForm));
 
   matchedExportForm.addEventListener('submit', (event) => {
     event.preventDefault();

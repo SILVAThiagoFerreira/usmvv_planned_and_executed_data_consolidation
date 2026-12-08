@@ -1,4 +1,4 @@
-import { asText, isBlank } from './utils.js?v=20261208-matched-export-2';
+import { asText, isBlank } from './utils.js?v=20261208-matched-export-3';
 
 // Filtro da exportação "somente furos com correspondência Y_RD".
 // Não lê arquivos nem gera workbook: recebe as linhas já consolidadas e devolve o subconjunto escolhido.
@@ -33,6 +33,7 @@ export function resolveMatchedExportOptions(config, selection = {}) {
     typeValues: [...modeConfig.types],
     includeAdded,
     matchField: settings.match_field,
+    typeField: settings.type_field,
     fileName: `${[settings.file_name_prefix, ...suffixes].join('_')}.xlsx`,
   };
 }
@@ -77,7 +78,7 @@ export function filterMatchedConsolidatedRows({ consolidatedRows, rowOrigins }, 
       counts.plannedUnmatched += 1;
       return;
     }
-    if (!allowedTypes.has(normalizeType(row.Type))) {
+    if (!allowedTypes.has(normalizeType(row[options.typeField]))) {
       counts.plannedTypeExcluded += 1;
       return;
     }

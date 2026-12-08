@@ -1,8 +1,8 @@
-import { readMvvFile, readPitdevFieldFile, readPitdevPlanFile, readRdFile } from './reader.js?v=20261208-matched-export-2';
-import { validateMvvPlanSource, validateMvvSource, validatePitdevFieldOnlyOptions, validatePitdevFieldSource, validatePitdevPlanSource, validateRdSource } from './validator.js?v=20261208-matched-export-2';
-import { buildConsolidatedRows, buildMvvPlanRows, buildMvvRows, buildPitdevFieldOnlyRows, buildPitdevRows, buildRdIdWarnings, buildRdOnlyRows, buildRdRows, buildRdSkippedWarnings, deduplicateRdRows, partitionImportableHoleRows, resolveRdOnlyExportMode, suggestPitdevDiameter, suggestPitdevSubdrilling, suggestPitdevToeElevation } from './processor.js?v=20261208-matched-export-2';
-import { createMvvPlanWorkbookBuffer, createPitdevFieldOnlyWorkbookBuffer, createPitdevWorkbookBuffer, createRdOnlyWorkbookBuffer, createWorkbookBuffer } from './writer.js?v=20261208-matched-export-2';
-import { filterMatchedConsolidatedRows, resolveMatchedExportOptions } from './matched_export.js?v=20261208-matched-export-2';
+import { readMvvFile, readPitdevFieldFile, readPitdevPlanFile, readRdFile } from './reader.js?v=20261208-matched-export-3';
+import { validateMvvPlanSource, validateMvvSource, validatePitdevFieldOnlyOptions, validatePitdevFieldSource, validatePitdevPlanSource, validateRdSource } from './validator.js?v=20261208-matched-export-3';
+import { buildConsolidatedRows, buildMvvPlanRows, buildMvvRows, buildPitdevFieldOnlyRows, buildPitdevRows, buildRdIdWarnings, buildRdOnlyRows, buildRdRows, buildRdSkippedWarnings, deduplicateRdRows, partitionImportableHoleRows, resolveRdOnlyExportMode, suggestPitdevDiameter, suggestPitdevSubdrilling, suggestPitdevToeElevation } from './processor.js?v=20261208-matched-export-3';
+import { createMvvPlanWorkbookBuffer, createPitdevFieldOnlyWorkbookBuffer, createPitdevWorkbookBuffer, createRdOnlyWorkbookBuffer, createWorkbookBuffer } from './writer.js?v=20261208-matched-export-3';
+import { filterMatchedConsolidatedRows, resolveMatchedExportOptions } from './matched_export.js?v=20261208-matched-export-3';
 
 // matchedExport (opcional): { typeMode, includeAdded } escolhidos na interface.
 // Sem ele, gera a consolidação completa. Com ele, o CONSOLIDADO_FINAL recebe somente as linhas filtradas;

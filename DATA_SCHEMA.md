@@ -185,7 +185,7 @@ Arquivo gerado por `Organizar somente o levantado`, sem leitura do plano planeja
 
 ## Exportação filtrada por Y_RD
 
-Configuração em `config.json` > `matched_export`: `match_field` (`Y_RD`), `file_name_prefix`, `added_file_suffix`, `default_type_mode`, `default_include_added` e `type_modes` (cada modo com `types` e `file_suffix`).
+Configuração em `config.json` > `matched_export`: `match_field` (`Y_RD`), `type_field` (`Type`), `file_name_prefix`, `added_file_suffix`, `default_type_mode`, `default_include_added` e `type_modes` (cada modo com `types` e `file_suffix`).
 
 | Item | Regra |
 | --- | --- |
