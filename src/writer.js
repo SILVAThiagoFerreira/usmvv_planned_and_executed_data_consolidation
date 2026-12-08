@@ -204,7 +204,46 @@ function addLogSheet(workbook, summary, config, metadata) {
     sheet.getColumn('E').alignment = { vertical: 'top', wrapText: true };
   }
 
+  if (summary.matchedExport) {
+    addMatchedExportLogSection(sheet, summary.matchedExport, config);
+  }
+
   sheet.autoFilter = 'A1:B8';
+}
+
+// Bloco separado (colunas G:H) com o filtro da exportação "somente furos com correspondência Y_RD".
+function addMatchedExportLogSection(sheet, matchedExport, config) {
+  const labels = config.output.labels;
+  const counts = matchedExport.counts;
+  const headerFill = {
+    type: 'pattern',
+    pattern: 'solid',
+    fgColor: { argb: hexColor(config.formatting.header_fill) },
+  };
+
+  sheet.getCell('G1').value = labels.matched_export_title;
+  sheet.getCell('H1').value = labels.matched_export_value_header;
+  sheet.getCell('G1').fill = headerFill;
+  sheet.getCell('H1').fill = headerFill;
+  sheet.getCell('G1').font = { name: config.formatting.font_name, size: 11, bold: true };
+  sheet.getCell('H1').font = { name: config.formatting.font_name, size: 11, bold: true };
+
+  const rows = [
+    [labels.matched_export_type_mode, matchedExport.typeValues.join(' + ')],
+    [labels.matched_export_include_added, matchedExport.includeAdded],
+    [labels.matched_export_planned_total, counts.plannedTotal],
+    [labels.matched_export_unmatched, counts.plannedUnmatched],
+    [labels.matched_export_type_excluded, counts.plannedTypeExcluded],
+    [labels.matched_export_added_available, counts.addedAvailable],
+    [labels.matched_export_rows, counts.exportedCount],
+  ];
+  rows.forEach(([label, value], idx) => {
+    sheet.getCell(`G${idx + 2}`).value = label;
+    sheet.getCell(`H${idx + 2}`).value = value;
+  });
+
+  sheet.getColumn('G').width = 60;
+  sheet.getColumn('H').width = 28;
 }
 
 export async function createWorkbookBuffer({ config, consolidatedRows, rdTreatedRows, summary, metadata }) {

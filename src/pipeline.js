@@ -1,9 +1,13 @@
-import { readMvvFile, readPitdevFieldFile, readPitdevPlanFile, readRdFile } from './reader.js?v=20261126-field-only-toe-1';
-import { validateMvvPlanSource, validateMvvSource, validatePitdevFieldOnlyOptions, validatePitdevFieldSource, validatePitdevPlanSource, validateRdSource } from './validator.js?v=20261126-field-only-toe-1';
-import { buildConsolidatedRows, buildMvvPlanRows, buildMvvRows, buildPitdevFieldOnlyRows, buildPitdevRows, buildRdIdWarnings, buildRdOnlyRows, buildRdRows, buildRdSkippedWarnings, deduplicateRdRows, partitionImportableHoleRows, resolveRdOnlyExportMode, suggestPitdevDiameter, suggestPitdevSubdrilling, suggestPitdevToeElevation } from './processor.js?v=20261126-field-only-toe-1';
-import { createMvvPlanWorkbookBuffer, createPitdevFieldOnlyWorkbookBuffer, createPitdevWorkbookBuffer, createRdOnlyWorkbookBuffer, createWorkbookBuffer } from './writer.js?v=20261126-field-only-toe-1';
+import { readMvvFile, readPitdevFieldFile, readPitdevPlanFile, readRdFile } from './reader.js?v=20261208-matched-export-2';
+import { validateMvvPlanSource, validateMvvSource, validatePitdevFieldOnlyOptions, validatePitdevFieldSource, validatePitdevPlanSource, validateRdSource } from './validator.js?v=20261208-matched-export-2';
+import { buildConsolidatedRows, buildMvvPlanRows, buildMvvRows, buildPitdevFieldOnlyRows, buildPitdevRows, buildRdIdWarnings, buildRdOnlyRows, buildRdRows, buildRdSkippedWarnings, deduplicateRdRows, partitionImportableHoleRows, resolveRdOnlyExportMode, suggestPitdevDiameter, suggestPitdevSubdrilling, suggestPitdevToeElevation } from './processor.js?v=20261208-matched-export-2';
+import { createMvvPlanWorkbookBuffer, createPitdevFieldOnlyWorkbookBuffer, createPitdevWorkbookBuffer, createRdOnlyWorkbookBuffer, createWorkbookBuffer } from './writer.js?v=20261208-matched-export-2';
+import { filterMatchedConsolidatedRows, resolveMatchedExportOptions } from './matched_export.js?v=20261208-matched-export-2';
 
-export async function runPipeline({ config, mvvFile, rdFile, unplannedDepthOptions = null }) {
+// matchedExport (opcional): { typeMode, includeAdded } escolhidos na interface.
+// Sem ele, gera a consolidação completa. Com ele, o CONSOLIDADO_FINAL recebe somente as linhas filtradas;
+// RD_TRATADA e LOG_VALIDACAO continuam completos, e o log registra o filtro aplicado.
+export async function runPipeline({ config, mvvFile, rdFile, unplannedDepthOptions = null, matchedExport = null }) {
   const rawMvv = await readMvvFile(mvvFile, config);
   const rawRd = await readRdFile(rdFile, config);
 
@@ -14,7 +18,26 @@ export async function runPipeline({ config, mvvFile, rdFile, unplannedDepthOptio
   const mvvKeys = new Set(mvvRows.map((row) => row.holeKey));
   const rdRows = buildRdRows(rawRd, config, mvvKeys);
   const { treatedRows, selected, dualPrefixCount } = deduplicateRdRows(rdRows, config);
-  const { consolidatedRows, summary } = buildConsolidatedRows(mvvRows, selected, rdValidation.rowCount, dualPrefixCount, config, unplannedDepthOptions);
+  const { consolidatedRows, summary, rowOrigins } = buildConsolidatedRows(mvvRows, selected, rdValidation.rowCount, dualPrefixCount, config, unplannedDepthOptions);
+
+  let outputRows = consolidatedRows;
+  let outputFileName = config.output.file_name;
+  let matchedExportSummary = null;
+  if (matchedExport) {
+    const options = resolveMatchedExportOptions(config, matchedExport);
+    const filtered = filterMatchedConsolidatedRows({ consolidatedRows, rowOrigins }, options);
+    outputRows = filtered.rows;
+    outputFileName = options.fileName;
+    matchedExportSummary = {
+      typeMode: options.typeMode,
+      typeValues: options.typeValues,
+      includeAdded: options.includeAdded,
+      matchField: options.matchField,
+      fileName: options.fileName,
+      counts: filtered.counts,
+    };
+  }
+
   const enrichedSummary = {
     ...summary,
     rdWarnings: [
@@ -25,16 +48,17 @@ export async function runPipeline({ config, mvvFile, rdFile, unplannedDepthOptio
     mode: 'consolidated',
     outputColumns: config.columns.consolidated,
     sheetName: config.output.sheets.consolidated,
+    ...(matchedExportSummary ? { matchedExport: matchedExportSummary } : {}),
   };
 
   const metadata = {
     runId: new Date().toISOString().replace(/[-:]/g, '').replace(/\..+/, '').replace('T', '_'),
     generatedAt: new Date().toISOString(),
     configPath: 'config.json',
-    outputPath: config.output.file_name,
+    outputPath: outputFileName,
   };
 
-  const buffer = await createWorkbookBuffer({ config, consolidatedRows, rdTreatedRows: treatedRows, summary: enrichedSummary, metadata });
+  const buffer = await createWorkbookBuffer({ config, consolidatedRows: outputRows, rdTreatedRows: treatedRows, summary: enrichedSummary, metadata });
   return { buffer, summary: enrichedSummary, metadata };
 }
 

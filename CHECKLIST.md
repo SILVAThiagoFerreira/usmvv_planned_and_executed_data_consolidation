@@ -22,4 +22,8 @@
 - [ ] O plano O-PitDev valida a coluna `Z Toe` e sugere sua moda como cota do pé dos auxiliares.
 - [ ] O usuario consegue editar a cota sugerida antes de consolidar.
 - [ ] O log O-PitDev registra a cota sugerida e sua origem.
+- [ ] O botão `Baixar somente furos com correspondência Y_RD` baixa somente planejados com `Y_RD`.
+- [ ] Os tipos `Somente produção`, `Somente pré-corte` e `Produção e pré-corte` filtram o `Type` corretamente.
+- [ ] Com `Incluir furos Added` marcado, os Added entram ao final e pedem cota do pé e subfuração quando necessário.
+- [ ] A exportação filtrada mantém `RD_TRATADA` completa e grava o bloco `Exportação filtrada por Y_RD` no log.
 - [ ] Os testes locais passam.

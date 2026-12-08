@@ -445,6 +445,26 @@ button:disabled {
   accent-color: var(--red);
 }
 
+.matched-export {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.matched-export-status {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
+.matched-export-status[data-tone="done"] {
+  color: var(--ink);
+}
+
+.matched-export-status[data-tone="error"] {
+  color: var(--red-deep);
+}
+
 .options-actions {
   display: flex;
   flex-wrap: wrap;

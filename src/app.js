@@ -1,7 +1,7 @@
-import { loadConfig } from './config.js?v=20261126-field-only-toe-1';
-import { readPitdevPlanSuggestion, runMvvPlanPipeline, runPitdevFieldOnlyPipeline, runPitdevPipeline, runPipeline, runRdOnlyPipeline } from './pipeline.js?v=20261126-field-only-toe-1';
+import { loadConfig } from './config.js?v=20261208-matched-export-2';
+import { readPitdevPlanSuggestion, runMvvPlanPipeline, runPitdevFieldOnlyPipeline, runPitdevPipeline, runPipeline, runRdOnlyPipeline } from './pipeline.js?v=20261208-matched-export-2';
 import { runPlanMergePipeline } from './plan_merge_pipeline.js?v=20261001-csv-plan-merge-2';
-import { validatePitdevFieldOnlyOptions } from './validator.js?v=20261126-field-only-toe-1';
+import { validatePitdevFieldOnlyOptions } from './validator.js?v=20261208-matched-export-2';
 
 function qs(id) {
   const element = document.getElementById(id);
@@ -261,6 +261,16 @@ export async function bootstrapApp() {
   const mvvOnlyBtn = qs('mvvOnlyBtn');
   const rdOnlyBtn = qs('rdOnlyBtn');
   const downloadLink = qs('downloadLink');
+  const matchedExportForm = qs('matchedExportOptions');
+  const matchedExportBtn = qs('matchedExportBtn');
+  const matchedExportStatus = qs('matchedExportStatus');
+  const matchedExportLegend = qs('matchedExportLegend');
+  const matchedExportHint = qs('matchedExportHint');
+  const matchedProductionLabel = qs('matchedProductionLabel');
+  const matchedPreSplitLabel = qs('matchedPreSplitLabel');
+  const matchedBothLabel = qs('matchedBothLabel');
+  const matchedIncludeAdded = qs('matchedIncludeAdded');
+  const matchedIncludeAddedLabel = qs('matchedIncludeAddedLabel');
   const statusBox = qs('statusBox');
   const statusText = qs('statusText');
   const summaryTitle = qs('summaryTitle');
@@ -389,6 +399,11 @@ export async function bootstrapApp() {
     summary: null,
     unplannedDepthOptions: null,
     unplannedPreviewSummary: null,
+    unplannedFlow: null,
+    pendingMatchedSelection: null,
+    matchedExportPhase: 'idle',
+    matchedExportMessage: null,
+    matchedExportResult: null,
     pitdevSummary: null,
     pitdevMetadata: null,
     pitdevPhase: 'idle',
@@ -492,6 +507,112 @@ export async function bootstrapApp() {
     rdWarningsBox.hidden = false;
   };
 
+  // Exportação filtrada: furos com correspondência Y_RD, tipo escolhido e, opcionalmente, furos Added.
+  const readMatchedExportSelection = () => {
+    const selected = document.querySelector('input[name="matchedType"]:checked');
+    return { typeMode: selected?.value, includeAdded: matchedIncludeAdded.checked };
+  };
+
+  const setDefaultMatchedExportOptions = () => {
+    const defaultType = config.matched_export?.default_type_mode;
+    const input = document.querySelector(`input[name="matchedType"][value="${defaultType}"]`);
+    if (!input) throw new Error(`Configuração inválida: tipo padrão da exportação filtrada (${defaultType || 'ausente'})`);
+    input.checked = true;
+    matchedIncludeAdded.checked = Boolean(config.matched_export.default_include_added);
+  };
+
+  const updateMatchedExportUi = () => {
+    const ui = currentUi();
+    matchedExportBtn.disabled = !(state.mvv && state.rd) || state.matchedExportPhase === 'working';
+    let tone = 'idle';
+    let text = ui.matched_status_idle;
+    if (state.matchedExportPhase === 'working') {
+      tone = 'working';
+      text = ui.matched_status_working;
+    } else if (state.matchedExportPhase === 'error') {
+      tone = 'error';
+      text = state.matchedExportMessage || ui.matched_status_error;
+    } else if (state.matchedExportPhase === 'done' && state.matchedExportResult) {
+      tone = 'done';
+      text = interpolateTemplate(ui.matched_status_done, {
+        fileName: state.matchedExportResult.fileName,
+        count: getLocalizedInteger(state.matchedExportResult.count),
+      });
+    }
+    matchedExportStatus.dataset.tone = tone;
+    matchedExportStatus.textContent = text;
+  };
+
+  const downloadWorkbook = (buffer, fileName) => {
+    const url = URL.createObjectURL(new Blob([buffer], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  };
+
+  const runMatchedExport = async (selection) => {
+    if (!state.mvv || !state.rd) return;
+    state.matchedExportPhase = 'working';
+    state.matchedExportMessage = null;
+    updateMatchedExportUi();
+
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      const result = await runPipeline({
+        config,
+        mvvFile: state.mvv,
+        rdFile: state.rd,
+        unplannedDepthOptions: state.unplannedDepthOptions,
+        matchedExport: selection,
+      });
+      const matched = result.summary.matchedExport;
+
+      if (matched.counts.addedIncluded > 0 && !state.unplannedDepthOptions) {
+        // Furos Added precisam de cota do pé e subfuração: abre o mesmo formulário do consolidado.
+        state.unplannedFlow = 'matched';
+        state.pendingMatchedSelection = selection;
+        state.unplannedPreviewSummary = result.summary;
+        unplannedToeElevationInput.value = formatNumberForUi(result.summary.unplannedToeSuggestion?.value);
+        unplannedSubdrillingInput.value = formatNumberForUi(config.matching.unplanned_import.default_subdrilling);
+        unplannedOptionsError.hidden = true;
+        unplannedOptions.hidden = false;
+        state.matchedExportPhase = 'idle';
+        renderLanguage();
+        unplannedToeElevationInput.focus();
+        return;
+      }
+
+      downloadWorkbook(result.buffer, matched.fileName);
+      state.matchedExportPhase = 'done';
+      state.matchedExportResult = { fileName: matched.fileName, count: matched.counts.exportedCount };
+      state.unplannedFlow = null;
+      state.pendingMatchedSelection = null;
+      state.unplannedDepthOptions = null;
+      state.unplannedPreviewSummary = null;
+      unplannedOptions.hidden = true;
+    } catch (error) {
+      const message = formatPipelineError(error, currentUi());
+      if (state.unplannedFlow === 'matched' && state.unplannedDepthOptions) {
+        unplannedOptionsError.textContent = message;
+        unplannedOptionsError.hidden = false;
+        unplannedOptions.hidden = false;
+        state.matchedExportPhase = 'idle';
+        return;
+      }
+      state.matchedExportPhase = 'error';
+      state.matchedExportMessage = message;
+      console.error(error);
+    } finally {
+      updateMatchedExportUi();
+    }
+  };
+
   const updateStatus = () => {
     const ui = currentUi();
     const hasMvv = Boolean(state.mvv);
@@ -531,6 +652,7 @@ export async function bootstrapApp() {
     generateBtn.disabled = !(hasMvv && hasRd) || state.phase === 'working';
     mvvOnlyBtn.disabled = !hasMvv || state.phase === 'working';
     rdOnlyBtn.disabled = !hasRd || state.phase === 'working';
+    updateMatchedExportUi();
   };
 
   const updatePitdevStatus = () => {
@@ -795,6 +917,14 @@ export async function bootstrapApp() {
     cancelExecutedOptionsSecondary.textContent = ui.cancel_action;
     confirmExecutedOptions.textContent = ui.confirm_executed_action;
     downloadLink.textContent = `${ui.download_action} ${state.outputFileName}`;
+    matchedExportLegend.textContent = ui.matched_export_legend;
+    matchedProductionLabel.textContent = ui.matched_export_production;
+    matchedPreSplitLabel.textContent = ui.matched_export_pre_split;
+    matchedBothLabel.textContent = ui.matched_export_both;
+    matchedIncludeAddedLabel.textContent = ui.matched_export_include_added;
+    matchedExportHint.textContent = ui.matched_export_hint;
+    matchedExportBtn.textContent = ui.matched_export_action;
+    updateMatchedExportUi();
     pitdevOptionsKicker.textContent = ui.pitdev_options_kicker;
     pitdevOptionsTitle.textContent = ui.pitdev_options_title;
     pitdevOptionsHint.textContent = ui.pitdev_options_hint;
@@ -891,6 +1021,7 @@ export async function bootstrapApp() {
   };
 
   setDefaultRdOnlyMode();
+  setDefaultMatchedExportOptions();
   renderLanguage();
 
   languageSelect.addEventListener('change', () => {
@@ -1141,6 +1272,7 @@ export async function bootstrapApp() {
       } else {
         result = await runPipeline({ config, mvvFile: state.mvv, rdFile: state.rd });
         if (result.summary.rdOnlyIncludedCount > 0) {
+          state.unplannedFlow = 'full';
           state.unplannedPreviewSummary = result.summary;
           unplannedToeElevationInput.value = formatNumberForUi(result.summary.unplannedToeSuggestion?.value);
           unplannedSubdrillingInput.value = formatNumberForUi(config.matching.unplanned_import.default_subdrilling);
@@ -1195,6 +1327,9 @@ export async function bootstrapApp() {
   const cancelUnplannedOptions = () => {
     state.unplannedDepthOptions = null;
     state.unplannedPreviewSummary = null;
+    state.unplannedFlow = null;
+    state.pendingMatchedSelection = null;
+    updateMatchedExportUi();
     unplannedOptionsError.hidden = true;
     unplannedOptions.hidden = true;
     updateStatus();
@@ -1212,7 +1347,23 @@ export async function bootstrapApp() {
     }
     unplannedOptionsError.hidden = true;
     state.unplannedDepthOptions = { toeElevation, subdrilling };
+    if (state.unplannedFlow === 'matched') {
+      runMatchedExport(state.pendingMatchedSelection);
+      return;
+    }
     generateBtn.click();
+  });
+
+  matchedExportForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    // Envio novo: descarta qualquer formulário de Added pendente de outra exportação.
+    state.unplannedDepthOptions = null;
+    state.unplannedPreviewSummary = null;
+    state.unplannedFlow = null;
+    state.pendingMatchedSelection = null;
+    unplannedOptions.hidden = true;
+    unplannedOptionsError.hidden = true;
+    runMatchedExport(readMatchedExportSelection());
   });
 
   mvvOnlyBtn.addEventListener('click', async () => {

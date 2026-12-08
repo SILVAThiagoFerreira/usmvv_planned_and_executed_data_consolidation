@@ -19,6 +19,13 @@ Portar a consolidacao MVV x RD para uma aplicacao estaticamente hospedavel no Gi
 - A página também deve permitir juntar dois ou mais planos `.csv`, sem limite definido, com ordem escolhida pelo usuário e acréscimos de `10.000` somente na coluna `Number` a partir do Plano 2.
 - O CSV combinado deve preservar o cabeçalho, a ordem das linhas e todas as demais colunas, validar fontes compatíveis e ficar disponível em download após uma geração válida.
 
+## Entrega exportação filtrada por Y_RD
+
+- Botão no módulo `01 · MVV + RD` que baixa a mesma planilha do consolidado somente com os furos planejados que têm `Y_RD`.
+- Escolha de tipo: somente `Production`, somente `Pre-Splitting` ou ambos.
+- Checkbox para incluir os furos `Added` ao final, pedindo cota do pé e subfuração quando necessário.
+- Regras e parâmetros em `SPEC.md` (seção "Exportação filtrada por correspondência Y_RD") e `config.json` (`matched_export`).
+
 ## Entrega O-PitDev
 
 - Quadro separado abaixo do fluxo principal, chamado `Consolidação O-PitDev`.

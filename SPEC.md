@@ -167,6 +167,35 @@ IDs do levantamento ausentes no plano são furos auxiliares. A interface solicit
 - Aba `LOG_VALIDACAO`.
 - Fluxo RD-only: uma unica aba `RD_EXECUTADO`, com `ID`, `Y`, `X`, `Z` e opcionalmente `Profundidade` conforme o formato escolhido, sem log adicional.
 
+## Exportação filtrada por correspondência Y_RD
+
+Esta seção define o botão `Baixar somente furos com correspondência Y_RD`, no módulo `01 · MVV + RD`, abaixo de `Consolidar MVV + RD`. Parâmetros em `config.json` > `matched_export`.
+
+### Critérios
+
+- Usa os mesmos arquivos MVV e RD e a mesma consolidação do botão principal; não depende de o consolidado ter sido gerado antes.
+- Um furo planejado entra somente quando a linha MVV tem `Y_RD` preenchido, ou seja, existe correspondência na RD (`matched_export.match_field`).
+- Tipo do furo, escolhido por rádio: `Somente produção` (`Type` = `Production`), `Somente pré-corte` (`Type` = `Pre-Splitting`) ou `Produção e pré-corte` (ambos). A comparação ignora maiúsculas e espaços nas extremidades. O padrão é `Produção e pré-corte`.
+- Furos planejados com `Y_RD` cujo `Type` não está no filtro são excluídos e contados no log.
+- Furos Added (linhas RD-only, `Descricao` = `Added`) entram somente quando `Incluir furos Added` está marcado; o padrão é desmarcado. Entram ao final, na ordem da consolidação, independentemente do tipo escolhido.
+- A ordem das linhas segue a MVV; os Added, a ordem da consolidação.
+- Quando há furos Added incluídos e a cota do pé ainda não foi informada, o app abre o mesmo formulário `Profundidade dos furos Added` do consolidado; a profundidade é `Z_RD − cota do pé + subfuração`. Depois de confirmado, o arquivo é baixado.
+- Se nenhuma linha atender ao filtro, a geração falha com a mensagem `matched_export_empty` e nenhum arquivo é baixado.
+
+### Saída
+
+- Download direto, sem substituir o link `Baixar MVV_RD_CONSOLIDADO_FINAL.xlsx`.
+- Nome, configurável em `matched_export`: `MVV_RD_CONSOLIDADO_Y_RD_<tipo>[_ADDED].xlsx`, com `<tipo>` = `PRODUCAO`, `PRE-CORTE` ou `PRODUCAO_PRE-CORTE`, e `_ADDED` quando os Added estiverem incluídos.
+- Aba `CONSOLIDADO_FINAL`: somente as linhas filtradas, com as mesmas colunas do consolidado.
+- Aba `RD_TRATADA`: completa, sem filtro.
+- Aba `LOG_VALIDACAO`: completa, com um bloco extra nas colunas `G:H`, `Exportação filtrada por Y_RD`, com o tipo, se os Added foram incluídos, os planejados no consolidado, os planejados sem `Y_RD`, os planejados fora do tipo, os Added disponíveis e as linhas exportadas.
+- Status na própria área do botão: gerando, concluído (nome e quantidade de linhas) ou erro. Ele não altera o resumo nem o link do consolidado.
+
+### Validação
+
+- Tipo desconhecido em `matched_export.type_modes` ou inclusão de Added que não seja booleana interrompe com erro explícito.
+- Origem das linhas (`planned` ou `added`) é fornecida por `processor.js`; linha sem origem conhecida interrompe o filtro. O filtro não deduz a origem pelo texto de `Descricao`.
+
 ## Consolidação de Projeto para O-PitDev
 
 - O novo quadro funciona separadamente dos fluxos MVV/RD e processa tudo localmente no navegador.

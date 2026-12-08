@@ -183,6 +183,21 @@ Arquivo gerado por `Organizar somente o levantado`, sem leitura do plano planeja
 - A aba de rastreabilidade é `LOG_LEVANTAMENTO_O-PITDEV`.
 - O arquivo é `LEVANTAMENTO_O-PITDEV_ORGANIZADO.xlsx`.
 
+## Exportação filtrada por Y_RD
+
+Configuração em `config.json` > `matched_export`: `match_field` (`Y_RD`), `file_name_prefix`, `added_file_suffix`, `default_type_mode`, `default_include_added` e `type_modes` (cada modo com `types` e `file_suffix`).
+
+| Item | Regra |
+| --- | --- |
+| Colunas da aba `CONSOLIDADO_FINAL` | as mesmas de `Consolidado final` |
+| Linhas | subconjunto das linhas consolidadas, na mesma ordem |
+| Furo planejado incluído | `Y_RD` preenchido e `Type` no tipo escolhido |
+| Furo Added incluído | somente com `Incluir furos Added` marcado |
+| Aba `RD_TRATADA` | completa, sem filtro |
+| Bloco `G:H` do `LOG_VALIDACAO` | `Exportação filtrada por Y_RD`: tipos exportados, Added incluídos, contadores de planejados e Added, linhas exportadas |
+
+Os rótulos do bloco do log estão em `output.labels` com as chaves `matched_export_*`.
+
 ## Planos de perfuração CSV
 
 Cada CSV contém um cabeçalho e os campos exportados pelo software de planejamento. Os nomes, a ordem e os valores são mantidos conforme a origem. `Number` é o único campo interpretado numericamente.

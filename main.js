@@ -1,4 +1,4 @@
-import { bootstrapApp } from './src/app.js?v=20261126-field-only-toe-1';
+import { bootstrapApp } from './src/app.js?v=20261208-matched-export-2';
 
 window.addEventListener('DOMContentLoaded', async () => {
   try {

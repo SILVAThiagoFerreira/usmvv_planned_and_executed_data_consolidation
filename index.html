@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="./styles.css?v=20261117-faixa-enaex-1" />
+    <link rel="stylesheet" href="./styles.css?v=20261208-matched-export-2" />
     <link rel="icon" href="./assets/openblast-favicon-white.svg" type="image/svg+xml" />
     <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   </head>
@@ -65,6 +65,21 @@
               <button id="generateBtn" class="primary" type="button" disabled>Consolidar MVV + RD</button>
               <a id="downloadLink" class="secondary" hidden>Baixar MVV_RD_CONSOLIDADO_FINAL.xlsx</a>
             </div>
+
+            <form id="matchedExportOptions" class="matched-export">
+              <p id="matchedExportHint" class="sr-only">Mesma planilha do consolidado, somente com furos planejados que têm correspondência no Y_RD.</p>
+              <fieldset class="choice-field">
+                <legend id="matchedExportLegend">Tipo de furo</legend>
+                <div class="choice-row">
+                  <label class="choice"><input type="radio" name="matchedType" value="production" /> <span id="matchedProductionLabel">Somente produção</span></label>
+                  <label class="choice"><input type="radio" name="matchedType" value="pre_split" /> <span id="matchedPreSplitLabel">Somente pré-corte</span></label>
+                  <label class="choice"><input type="radio" name="matchedType" value="both" checked /> <span id="matchedBothLabel">Produção e pré-corte</span></label>
+                </div>
+              </fieldset>
+              <label class="choice"><input id="matchedIncludeAdded" type="checkbox" /> <span id="matchedIncludeAddedLabel">Incluir furos Added</span></label>
+              <button id="matchedExportBtn" class="secondary" type="submit" disabled>Baixar somente furos com correspondência Y_RD</button>
+              <p id="matchedExportStatus" class="matched-export-status" role="status" aria-live="polite"></p>
+            </form>
 
             <div class="actions actions--pair">
               <button id="mvvOnlyBtn" class="secondary" type="button" disabled>Organizar planejado</button>
@@ -287,6 +302,6 @@
       </aside>
     </main>
 
-    <script type="module" src="./main.js?v=20261126-field-only-toe-1"></script>
+    <script type="module" src="./main.js?v=20261208-matched-export-2"></script>
   </body>
 </html>

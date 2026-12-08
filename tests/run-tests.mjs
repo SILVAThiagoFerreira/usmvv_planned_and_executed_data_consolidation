@@ -9,6 +9,7 @@ import { parsePlanCsvText } from '../src/plan_merge_reader.js';
 import { validatePlanMergeSources } from '../src/plan_merge_validator.js';
 import { mergePlanRows } from '../src/plan_merge_processor.js';
 import { serializePlanCsv } from '../src/plan_merge_writer.js';
+import { filterMatchedConsolidatedRows, MATCHED_EXPORT_EMPTY_CODE, resolveMatchedExportOptions } from '../src/matched_export.js';
 
 const projectConfig = JSON.parse(readFileSync(new URL('../config.json', import.meta.url), 'utf8'));
 const pitdevFieldPositions = { id: 0, y: 1, x: 2, z: 3 };
@@ -852,7 +853,7 @@ test('module screen shows every module visible and keeps downloads hidden until 
 test('explanatory hints stay screen-reader only and the page script finds every element it reads', () => {
   const indexHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const appJs = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
-  const hintIds = ['pitdevHint', 'planMergeHint', 'planMergeOrderHint', 'executedOptionsHint', 'unplannedOptionsHint', 'pitdevOptionsHint', 'pitdevFieldOnlyHint', 'depthFormula', 'pitdevFormula', 'unplannedDepthFormula', 'columnsOnlyHint', 'mvvFileHint', 'rdFileHint', 'pitdevFieldFileHint', 'pitdevPlanFileHint', 'planMergeFileHint', 'summaryEmpty'];
+  const hintIds = ['pitdevHint', 'planMergeHint', 'planMergeOrderHint', 'executedOptionsHint', 'unplannedOptionsHint', 'pitdevOptionsHint', 'pitdevFieldOnlyHint', 'depthFormula', 'pitdevFormula', 'unplannedDepthFormula', 'columnsOnlyHint', 'mvvFileHint', 'rdFileHint', 'pitdevFieldFileHint', 'pitdevPlanFileHint', 'planMergeFileHint', 'summaryEmpty', 'matchedExportHint'];
   for (const id of hintIds) {
     const tag = indexHtml.match(new RegExp(`<[a-z0-9]+ [^>]*id="${id}"[^>]*>`));
     assert.ok(tag, `missing element ${id}`);
@@ -932,7 +933,7 @@ test('plan CSV validation rejects incompatible headers, malformed IDs and collis
 
 test('CSV plan merge UI and configuration expose ordered multi-file import and the download contract', () => {
   const indexHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const cacheToken = '20261126-field-only-toe-1';
+  const cacheToken = '20261208-matched-export-2';
 
   assert.equal(projectConfig.files.plan_merge.accept, '.csv');
   assert.equal(projectConfig.plan_merge.number_header, 'Number');
@@ -953,6 +954,131 @@ test('CSV plan merge UI and configuration expose ordered multi-file import and t
   assert.match(indexHtml, /id="planMergeList"/);
   assert.match(indexHtml, /id="planMergeDownloadLink" class="secondary" hidden/);
   assert.match(indexHtml, new RegExp(cacheToken));
+});
+
+// Fixture da exportação filtrada: 5 furos MVV, 1 furo Added (E-6).
+// 1 Production com L-, 2 Pre-Splitting sem RD, 3 Production com E-, 4 tipo fora do filtro, 5 Pre-Splitting com espaços e caixa diferente.
+function matchedFixture() {
+  const base = { Descricao: 'Planned', Diameter: 4, 'X Collar': 100, 'Y Collar': 200, 'X Toe': 110, 'Y Toe': 210, 'Z Toe': 50, 'Z Collar': 60, Depth: 12, 'Sub Drill': 1, Azimuth: 90, Dip: 15 };
+  const mvvRows = [
+    { ...base, ID: 1, Type: 'Production', holeKey: '1' },
+    { ...base, ID: 2, Type: 'Pre-Splitting', holeKey: '2' },
+    { ...base, ID: 3, Type: 'Production', holeKey: '3' },
+    { ...base, ID: 4, Type: 'Other', holeKey: '4' },
+    { ...base, ID: 5, Type: ' pre-splitting ', holeKey: '5' },
+  ];
+  const rdRows = [
+    { ID_RD: 'L-1', TIPO_RD: 'L-', Y_RD: 11, X_RD: 21, Z_RD: 31, holeKey: '1' },
+    { ID_RD: 'E-3', TIPO_RD: 'E-', Y_RD: 13, X_RD: 23, Z_RD: 33, holeKey: '3' },
+    { ID_RD: 'L-4', TIPO_RD: 'L-', Y_RD: 14, X_RD: 24, Z_RD: 34, holeKey: '4' },
+    { ID_RD: 'L-5', TIPO_RD: 'L-', Y_RD: 15, X_RD: 25, Z_RD: 35, holeKey: '5' },
+    { ID_RD: 'E-6', TIPO_RD: 'E-', Y_RD: 16, X_RD: 26, Z_RD: 36, holeKey: '6' },
+  ];
+  const { selected, dualPrefixCount } = deduplicateRdRows(rdRows, config);
+  return buildConsolidatedRows(mvvRows, selected, rdRows.length, dualPrefixCount, config);
+}
+
+test('matched export keeps planned holes with Y_RD and the chosen Type, in MVV order, and counts every exclusion', () => {
+  const built = matchedFixture();
+  assert.deepEqual(built.rowOrigins, ['planned', 'planned', 'planned', 'planned', 'planned', 'added']);
+
+  const options = resolveMatchedExportOptions(projectConfig, { typeMode: 'both', includeAdded: false });
+  const { rows, counts } = filterMatchedConsolidatedRows(built, options);
+  assert.deepEqual(rows.map((row) => row.ID_FINAL), ['L-1', 'E-3', 'L-5']);
+  assert.deepEqual(counts, {
+    plannedTotal: 5,
+    plannedUnmatched: 1,
+    plannedTypeExcluded: 1,
+    plannedIncluded: 3,
+    addedAvailable: 1,
+    addedIncluded: 0,
+    exportedCount: 3,
+  });
+});
+
+test('matched export production, pre-split and both modes pick their Type and add Added rows only when checked', () => {
+  const built = matchedFixture();
+  const cases = [
+    [{ typeMode: 'production', includeAdded: false }, ['L-1', 'E-3']],
+    [{ typeMode: 'production', includeAdded: true }, ['L-1', 'E-3', 'E-6']],
+    [{ typeMode: 'pre_split', includeAdded: false }, ['L-5']],
+    [{ typeMode: 'pre_split', includeAdded: true }, ['L-5', 'E-6']],
+    [{ typeMode: 'both', includeAdded: true }, ['L-1', 'E-3', 'L-5', 'E-6']],
+  ];
+  for (const [selection, expected] of cases) {
+    const options = resolveMatchedExportOptions(projectConfig, selection);
+    assert.deepEqual(filterMatchedConsolidatedRows(built, options).rows.map((row) => row.ID_FINAL), expected, JSON.stringify(selection));
+  }
+});
+
+test('matched export fails explicitly for unknown options, unknown row origins and filters without rows', () => {
+  assert.throws(() => resolveMatchedExportOptions(projectConfig, { typeMode: 'unknown' }), /tipo de furo/);
+  assert.throws(() => resolveMatchedExportOptions(projectConfig, { typeMode: 'both', includeAdded: 'yes' }), /verdadeira ou falsa/);
+
+  const built = matchedFixture();
+  const options = resolveMatchedExportOptions(projectConfig, { typeMode: 'production', includeAdded: false });
+  assert.throws(
+    () => filterMatchedConsolidatedRows({ consolidatedRows: [built.consolidatedRows[0]], rowOrigins: [] }, options),
+    /Origem das linhas/,
+  );
+  assert.throws(
+    () => filterMatchedConsolidatedRows({ consolidatedRows: [built.consolidatedRows[0]], rowOrigins: ['unknown'] }, options),
+    /Origem desconhecida/,
+  );
+  assert.throws(
+    () => filterMatchedConsolidatedRows({ consolidatedRows: [built.consolidatedRows[5]], rowOrigins: ['added'] }, options),
+    (error) => error.code === MATCHED_EXPORT_EMPTY_CODE,
+  );
+});
+
+test('matched export file names carry the type and Added suffixes from config', () => {
+  const name = (typeMode, includeAdded) => resolveMatchedExportOptions(projectConfig, { typeMode, includeAdded }).fileName;
+  assert.equal(name('production', false), 'MVV_RD_CONSOLIDADO_Y_RD_PRODUCAO.xlsx');
+  assert.equal(name('pre_split', false), 'MVV_RD_CONSOLIDADO_Y_RD_PRE-CORTE.xlsx');
+  assert.equal(name('both', false), 'MVV_RD_CONSOLIDADO_Y_RD_PRODUCAO_PRE-CORTE.xlsx');
+  assert.equal(name('both', true), 'MVV_RD_CONSOLIDADO_Y_RD_PRODUCAO_PRE-CORTE_ADDED.xlsx');
+  const defaults = resolveMatchedExportOptions(projectConfig);
+  assert.equal(defaults.typeMode, 'both');
+  assert.equal(defaults.includeAdded, false);
+});
+
+test('matched export is configured, localized and wired in the page for every UI language', () => {
+  const indexHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const appJs = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const settings = projectConfig.matched_export;
+  assert.equal(settings.match_field, 'Y_RD');
+  assert.deepEqual(Object.keys(settings.type_modes).sort(), ['both', 'pre_split', 'production']);
+  assert.ok(settings.type_modes[settings.default_type_mode]);
+  assert.deepEqual(settings.type_modes.both.types, ['Production', 'Pre-Splitting']);
+
+  for (const id of ['matchedExportOptions', 'matchedExportBtn', 'matchedExportStatus', 'matchedIncludeAdded', 'matchedExportLegend', 'matchedBothLabel']) {
+    assert.match(indexHtml, new RegExp(`id="${id}"`), id);
+  }
+  for (const value of ['production', 'pre_split', 'both']) {
+    assert.match(indexHtml, new RegExp(`name="matchedType" value="${value}"`), value);
+  }
+  assert.match(indexHtml, /id="matchedExportBtn" class="secondary" type="submit" disabled/);
+
+  const uiKeys = ['matched_export_legend', 'matched_export_production', 'matched_export_pre_split', 'matched_export_both', 'matched_export_include_added', 'matched_export_hint', 'matched_export_action', 'matched_status_idle', 'matched_status_working', 'matched_status_error'];
+  for (const code of ['pt', 'en', 'zh']) {
+    const ui = projectConfig.ui.languages[code];
+    for (const key of uiKeys) assert.equal(typeof ui[key], 'string', `${code}.${key}`);
+    assert.match(ui.matched_status_done, /\{fileName\}/, code);
+    assert.match(ui.matched_status_done, /\{count\}/, code);
+    assert.equal(typeof ui.errors.matched_export_empty, 'string', code);
+  }
+  for (const key of ['matched_export_title', 'matched_export_type_mode', 'matched_export_include_added', 'matched_export_planned_total', 'matched_export_unmatched', 'matched_export_type_excluded', 'matched_export_added_available', 'matched_export_rows']) {
+    assert.equal(typeof projectConfig.output.labels[key], 'string', key);
+  }
+  // Regressão: o log do filtro usa rótulos de config; uma chave ausente só aparece no navegador.
+  const writerJs = readFileSync(new URL('../src/writer.js', import.meta.url), 'utf8');
+  const usedLabels = [...writerJs.matchAll(/labels\.(matched_export_\w+)/g)].map((match) => match[1]);
+  assert.ok(usedLabels.length >= 8, 'matched export log section must use config labels');
+  for (const key of usedLabels) {
+    assert.equal(typeof projectConfig.output.labels[key], 'string', `output.labels.${key}`);
+  }
+  assert.match(appJs, /matchedExport: selection/);
+  assert.match(appJs, /matched\.counts\.addedIncluded > 0 && !state\.unplannedDepthOptions/);
 });
 
 async function asyncTest(name, fn) {

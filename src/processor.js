@@ -1,4 +1,4 @@
-import { asText, compareHoleKeys, dipNumber, firstNonBlank, isBlank, getPitdevFieldPositions, normalizeHoleKey, normalizeIdValue, optionalNumber, prefixFromId, toNumber } from './utils.js?v=20261126-field-only-toe-1';
+import { asText, compareHoleKeys, dipNumber, firstNonBlank, isBlank, getPitdevFieldPositions, normalizeHoleKey, normalizeIdValue, optionalNumber, prefixFromId, toNumber } from './utils.js?v=20261208-matched-export-2';
 
 export function buildMvvRows(rawMvv, config, validation) {
   const indexMap = validation.indexMap;
@@ -357,7 +357,9 @@ export function buildConsolidatedRows(mvvRows, rdSelected, rdRawCount, dualPrefi
     } : {}),
   };
 
-  return { consolidatedRows, summary };
+  // Origem de cada linha, na mesma ordem de consolidatedRows: as linhas MVV vêm primeiro, depois as Added.
+  const rowOrigins = consolidatedRows.map((_, index) => (index < mvvRows.length ? 'planned' : 'added'));
+  return { consolidatedRows, summary, rowOrigins };
 }
 
 function suggestUnplannedToeElevation(mvvRows, config) {
