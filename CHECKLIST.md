@@ -23,7 +23,8 @@
 - [ ] O usuario consegue editar a cota sugerida antes de consolidar.
 - [ ] O log O-PitDev registra a cota sugerida e sua origem.
 - [ ] O botão `Baixar somente furos com correspondência Y_RD` baixa somente planejados com `Y_RD`.
-- [ ] Os tipos `Somente produção`, `Somente pré-corte` e `Produção e pré-corte` filtram o `Type` corretamente.
+- [ ] Os tipos `Produção`, `Pré-corte` e `Buffer` (caixas de seleção, qualquer combinação não vazia) filtram o `Type` corretamente e geram o nome de arquivo esperado.
+- [ ] Sem nenhum tipo marcado, o botão não gera arquivo e exibe a mensagem de erro.
 - [ ] Com `Incluir furos Added` marcado, os Added entram ao final e pedem cota do pé e subfuração quando necessário.
 - [ ] A exportação filtrada mantém `RD_TRATADA` completa e grava o bloco `Exportação filtrada por Y_RD` no log.
 - [ ] Os testes locais passam.

@@ -40,11 +40,11 @@ Quando há IDs somente no levantamento, `app.js` solicita a cota do pé e a subf
 
 ## Sequência da exportação filtrada por Y_RD
 
-1. O usuário escolhe o tipo de furo (`production`, `pre_split` ou `both`) e, se quiser, marca `Incluir furos Added`; depois clica em `Baixar somente furos com correspondência Y_RD`.
-2. `src/app.js` chama `runPipeline` com `matchedExport: { typeMode, includeAdded }`, sem alterar o resultado do consolidado exibido.
+1. O usuário marca um ou mais tipos de furo (`production`, `pre_split`, `buffer`, em qualquer combinação) e, se quiser, marca `Incluir furos Added`; depois clica em `Baixar somente furos com correspondência Y_RD`.
+2. `src/app.js` chama `runPipeline` com `matchedExport: { typeModes, includeAdded }`, sem alterar o resultado do consolidado exibido.
 3. `src/reader.js` e `src/validator.js` leem e validam MVV e RD exatamente como no consolidado.
 4. `src/processor.js` (`buildConsolidatedRows`) gera as linhas consolidadas e devolve `rowOrigins`: `planned` para as linhas MVV e `added` para as RD-only.
-5. `src/matched_export.js` resolve as opções (`resolveMatchedExportOptions`: tipo, Added e nome do arquivo) e filtra (`filterMatchedConsolidatedRows`): Y_RD preenchido, tipo no filtro e, se marcado, Added. Sem linhas, lança `matched_export_empty`.
+5. `src/matched_export.js` resolve as opções (`resolveMatchedExportOptions`: tipos na ordem de `type_options`, Added e nome do arquivo) e filtra (`filterMatchedConsolidatedRows`): Y_RD preenchido, tipo marcado e, se marcado, Added. Sem linhas, lança `matched_export_empty`.
 6. Se houver Added incluídos e nenhuma cota do pé informada, `src/app.js` abre o formulário de Added e repete o passo 2 após a confirmação.
 7. `src/writer.js` gera o workbook com `CONSOLIDADO_FINAL` filtrado, `RD_TRATADA` completa e `LOG_VALIDACAO` com o bloco do filtro em `G:H`.
 8. `src/app.js` baixa o arquivo e mostra o status na área do botão.

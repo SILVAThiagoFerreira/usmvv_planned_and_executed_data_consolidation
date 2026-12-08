@@ -9,7 +9,7 @@ import { parsePlanCsvText } from '../src/plan_merge_reader.js';
 import { validatePlanMergeSources } from '../src/plan_merge_validator.js';
 import { mergePlanRows } from '../src/plan_merge_processor.js';
 import { serializePlanCsv } from '../src/plan_merge_writer.js';
-import { filterMatchedConsolidatedRows, MATCHED_EXPORT_EMPTY_CODE, resolveMatchedExportOptions } from '../src/matched_export.js';
+import { filterMatchedConsolidatedRows, MATCHED_EXPORT_EMPTY_CODE, MATCHED_EXPORT_NO_TYPE_CODE, resolveMatchedExportOptions } from '../src/matched_export.js';
 
 const projectConfig = JSON.parse(readFileSync(new URL('../config.json', import.meta.url), 'utf8'));
 const pitdevFieldPositions = { id: 0, y: 1, x: 2, z: 3 };
@@ -933,7 +933,7 @@ test('plan CSV validation rejects incompatible headers, malformed IDs and collis
 
 test('CSV plan merge UI and configuration expose ordered multi-file import and the download contract', () => {
   const indexHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const cacheToken = '20261208-matched-export-3';
+  const cacheToken = '20261208-matched-export-4';
 
   assert.equal(projectConfig.files.plan_merge.accept, '.csv');
   assert.equal(projectConfig.plan_merge.number_header, 'Number');
@@ -956,8 +956,8 @@ test('CSV plan merge UI and configuration expose ordered multi-file import and t
   assert.match(indexHtml, new RegExp(cacheToken));
 });
 
-// Fixture da exportação filtrada: 5 furos MVV, 1 furo Added (E-6).
-// 1 Production com L-, 2 Pre-Splitting sem RD, 3 Production com E-, 4 tipo fora do filtro, 5 Pre-Splitting com espaços e caixa diferente.
+// Fixture da exportação filtrada: 7 furos MVV e 1 furo Added (E-8).
+// Production: 1 e 3 com RD; Pre-Splitting: 5 com RD e 2 sem RD; Buffer: 6 com RD e 7 sem RD; Other: 4 com RD (tipo fora do filtro).
 function matchedFixture() {
   const base = { Descricao: 'Planned', Diameter: 4, 'X Collar': 100, 'Y Collar': 200, 'X Toe': 110, 'Y Toe': 210, 'Z Toe': 50, 'Z Collar': 60, Depth: 12, 'Sub Drill': 1, Azimuth: 90, Dip: 15 };
   const mvvRows = [
@@ -966,29 +966,32 @@ function matchedFixture() {
     { ...base, ID: 3, Type: 'Production', holeKey: '3' },
     { ...base, ID: 4, Type: 'Other', holeKey: '4' },
     { ...base, ID: 5, Type: ' pre-splitting ', holeKey: '5' },
+    { ...base, ID: 6, Type: 'Buffer', holeKey: '6' },
+    { ...base, ID: 7, Type: 'Buffer', holeKey: '7' },
   ];
   const rdRows = [
     { ID_RD: 'L-1', TIPO_RD: 'L-', Y_RD: 11, X_RD: 21, Z_RD: 31, holeKey: '1' },
     { ID_RD: 'E-3', TIPO_RD: 'E-', Y_RD: 13, X_RD: 23, Z_RD: 33, holeKey: '3' },
     { ID_RD: 'L-4', TIPO_RD: 'L-', Y_RD: 14, X_RD: 24, Z_RD: 34, holeKey: '4' },
     { ID_RD: 'L-5', TIPO_RD: 'L-', Y_RD: 15, X_RD: 25, Z_RD: 35, holeKey: '5' },
-    { ID_RD: 'E-6', TIPO_RD: 'E-', Y_RD: 16, X_RD: 26, Z_RD: 36, holeKey: '6' },
+    { ID_RD: 'L-6', TIPO_RD: 'L-', Y_RD: 16, X_RD: 26, Z_RD: 36, holeKey: '6' },
+    { ID_RD: 'E-8', TIPO_RD: 'E-', Y_RD: 18, X_RD: 28, Z_RD: 38, holeKey: '8' },
   ];
   const { selected, dualPrefixCount } = deduplicateRdRows(rdRows, config);
   return buildConsolidatedRows(mvvRows, selected, rdRows.length, dualPrefixCount, config);
 }
 
-test('matched export keeps planned holes with Y_RD and the chosen Type, in MVV order, and counts every exclusion', () => {
+test('matched export keeps planned holes with Y_RD and the chosen Types, in MVV order, and counts every exclusion', () => {
   const built = matchedFixture();
-  assert.deepEqual(built.rowOrigins, ['planned', 'planned', 'planned', 'planned', 'planned', 'added']);
+  assert.deepEqual(built.rowOrigins, ['planned', 'planned', 'planned', 'planned', 'planned', 'planned', 'planned', 'added']);
 
-  const options = resolveMatchedExportOptions(projectConfig, { typeMode: 'both', includeAdded: false });
+  const options = resolveMatchedExportOptions(projectConfig, { typeModes: ['production', 'pre_split'], includeAdded: false });
   const { rows, counts } = filterMatchedConsolidatedRows(built, options);
   assert.deepEqual(rows.map((row) => row.ID_FINAL), ['L-1', 'E-3', 'L-5']);
   assert.deepEqual(counts, {
-    plannedTotal: 5,
-    plannedUnmatched: 1,
-    plannedTypeExcluded: 1,
+    plannedTotal: 7,
+    plannedUnmatched: 2,
+    plannedTypeExcluded: 2,
     plannedIncluded: 3,
     addedAvailable: 1,
     addedIncluded: 0,
@@ -996,27 +999,42 @@ test('matched export keeps planned holes with Y_RD and the chosen Type, in MVV o
   });
 });
 
-test('matched export production, pre-split and both modes pick their Type and add Added rows only when checked', () => {
+test('matched export accepts every combination of Production, Pre-Split and Buffer, with or without Added', () => {
   const built = matchedFixture();
-  const cases = [
-    [{ typeMode: 'production', includeAdded: false }, ['L-1', 'E-3']],
-    [{ typeMode: 'production', includeAdded: true }, ['L-1', 'E-3', 'E-6']],
-    [{ typeMode: 'pre_split', includeAdded: false }, ['L-5']],
-    [{ typeMode: 'pre_split', includeAdded: true }, ['L-5', 'E-6']],
-    [{ typeMode: 'both', includeAdded: true }, ['L-1', 'E-3', 'L-5', 'E-6']],
+  const combos = [
+    [['production'], ['L-1', 'E-3'], 'PRODUCAO'],
+    [['pre_split'], ['L-5'], 'PRE-CORTE'],
+    [['buffer'], ['L-6'], 'BUFFER'],
+    [['production', 'pre_split'], ['L-1', 'E-3', 'L-5'], 'PRODUCAO_PRE-CORTE'],
+    [['production', 'buffer'], ['L-1', 'E-3', 'L-6'], 'PRODUCAO_BUFFER'],
+    [['pre_split', 'buffer'], ['L-5', 'L-6'], 'PRE-CORTE_BUFFER'],
+    [['production', 'pre_split', 'buffer'], ['L-1', 'E-3', 'L-5', 'L-6'], 'PRODUCAO_PRE-CORTE_BUFFER'],
   ];
-  for (const [selection, expected] of cases) {
-    const options = resolveMatchedExportOptions(projectConfig, selection);
-    assert.deepEqual(filterMatchedConsolidatedRows(built, options).rows.map((row) => row.ID_FINAL), expected, JSON.stringify(selection));
+  for (const [typeModes, expectedIds, suffix] of combos) {
+    for (const includeAdded of [false, true]) {
+      const label = JSON.stringify({ typeModes, includeAdded });
+      const options = resolveMatchedExportOptions(projectConfig, { typeModes, includeAdded });
+      const { rows } = filterMatchedConsolidatedRows(built, options);
+      assert.deepEqual(rows.map((row) => row.ID_FINAL), includeAdded ? [...expectedIds, 'E-8'] : expectedIds, label);
+      assert.equal(options.fileName, `MVV_RD_CONSOLIDADO_Y_RD_${suffix}${includeAdded ? '_ADDED' : ''}.xlsx`, label);
+    }
   }
+  // A ordem em que o usuário marca os tipos não muda o resultado nem o nome do arquivo.
+  const reversed = resolveMatchedExportOptions(projectConfig, { typeModes: ['buffer', 'pre_split', 'production'] });
+  assert.deepEqual(reversed.typeModes, ['production', 'pre_split', 'buffer']);
+  assert.equal(reversed.fileName, 'MVV_RD_CONSOLIDADO_Y_RD_PRODUCAO_PRE-CORTE_BUFFER.xlsx');
 });
 
-test('matched export fails explicitly for unknown options, unknown row origins and filters without rows', () => {
-  assert.throws(() => resolveMatchedExportOptions(projectConfig, { typeMode: 'unknown' }), /tipo de furo/);
-  assert.throws(() => resolveMatchedExportOptions(projectConfig, { typeMode: 'both', includeAdded: 'yes' }), /verdadeira ou falsa/);
+test('matched export fails explicitly for empty or unknown type lists, unknown row origins and filters without rows', () => {
+  assert.throws(() => resolveMatchedExportOptions(projectConfig, { typeModes: ['unknown'] }), /tipo de furo/);
+  assert.throws(
+    () => resolveMatchedExportOptions(projectConfig, { typeModes: [] }),
+    (error) => error.code === MATCHED_EXPORT_NO_TYPE_CODE,
+  );
+  assert.throws(() => resolveMatchedExportOptions(projectConfig, { typeModes: ['production'], includeAdded: 'yes' }), /verdadeira ou falsa/);
 
   const built = matchedFixture();
-  const options = resolveMatchedExportOptions(projectConfig, { typeMode: 'production', includeAdded: false });
+  const options = resolveMatchedExportOptions(projectConfig, { typeModes: ['production'], includeAdded: false });
   assert.throws(
     () => filterMatchedConsolidatedRows({ consolidatedRows: [built.consolidatedRows[0]], rowOrigins: [] }, options),
     /Origem das linhas/,
@@ -1025,21 +1043,18 @@ test('matched export fails explicitly for unknown options, unknown row origins a
     () => filterMatchedConsolidatedRows({ consolidatedRows: [built.consolidatedRows[0]], rowOrigins: ['unknown'] }, options),
     /Origem desconhecida/,
   );
+  const addedRow = built.consolidatedRows[built.consolidatedRows.length - 1];
   assert.throws(
-    () => filterMatchedConsolidatedRows({ consolidatedRows: [built.consolidatedRows[5]], rowOrigins: ['added'] }, options),
+    () => filterMatchedConsolidatedRows({ consolidatedRows: [addedRow], rowOrigins: ['added'] }, options),
     (error) => error.code === MATCHED_EXPORT_EMPTY_CODE,
   );
 });
 
-test('matched export file names carry the type and Added suffixes from config', () => {
-  const name = (typeMode, includeAdded) => resolveMatchedExportOptions(projectConfig, { typeMode, includeAdded }).fileName;
-  assert.equal(name('production', false), 'MVV_RD_CONSOLIDADO_Y_RD_PRODUCAO.xlsx');
-  assert.equal(name('pre_split', false), 'MVV_RD_CONSOLIDADO_Y_RD_PRE-CORTE.xlsx');
-  assert.equal(name('both', false), 'MVV_RD_CONSOLIDADO_Y_RD_PRODUCAO_PRE-CORTE.xlsx');
-  assert.equal(name('both', true), 'MVV_RD_CONSOLIDADO_Y_RD_PRODUCAO_PRE-CORTE_ADDED.xlsx');
+test('matched export defaults and file names come from config', () => {
   const defaults = resolveMatchedExportOptions(projectConfig);
-  assert.equal(defaults.typeMode, 'both');
+  assert.deepEqual(defaults.typeModes, ['production', 'pre_split']);
   assert.equal(defaults.includeAdded, false);
+  assert.equal(defaults.fileName, 'MVV_RD_CONSOLIDADO_Y_RD_PRODUCAO_PRE-CORTE.xlsx');
 });
 
 test('matched export is configured, localized and wired in the page for every UI language', () => {
@@ -1048,25 +1063,26 @@ test('matched export is configured, localized and wired in the page for every UI
   const settings = projectConfig.matched_export;
   assert.equal(settings.match_field, 'Y_RD');
   assert.equal(settings.type_field, 'Type');
-  assert.deepEqual(Object.keys(settings.type_modes).sort(), ['both', 'pre_split', 'production']);
-  assert.ok(settings.type_modes[settings.default_type_mode]);
-  assert.deepEqual(settings.type_modes.both.types, ['Production', 'Pre-Splitting']);
+  assert.deepEqual(Object.keys(settings.type_options), ['production', 'pre_split', 'buffer']);
+  assert.deepEqual(settings.type_options.buffer.types, ['Buffer']);
+  assert.deepEqual(settings.default_types, ['production', 'pre_split']);
 
-  for (const id of ['matchedExportOptions', 'matchedExportBtn', 'matchedExportStatus', 'matchedIncludeAdded', 'matchedExportLegend', 'matchedBothLabel']) {
+  for (const id of ['matchedExportOptions', 'matchedExportBtn', 'matchedExportStatus', 'matchedIncludeAdded', 'matchedExportLegend', 'matchedBufferLabel']) {
     assert.match(indexHtml, new RegExp(`id="${id}"`), id);
   }
-  for (const value of ['production', 'pre_split', 'both']) {
-    assert.match(indexHtml, new RegExp(`name="matchedType" value="${value}"`), value);
+  for (const value of ['production', 'pre_split', 'buffer']) {
+    assert.match(indexHtml, new RegExp(`type="checkbox" name="matchedType" value="${value}"`), value);
   }
   assert.match(indexHtml, /id="matchedExportBtn" class="secondary" type="submit" disabled/);
 
-  const uiKeys = ['matched_export_legend', 'matched_export_production', 'matched_export_pre_split', 'matched_export_both', 'matched_export_include_added', 'matched_export_hint', 'matched_export_action', 'matched_status_idle', 'matched_status_working', 'matched_status_error'];
+  const uiKeys = ['matched_export_legend', 'matched_export_production', 'matched_export_pre_split', 'matched_export_buffer', 'matched_export_include_added', 'matched_export_hint', 'matched_export_action', 'matched_status_idle', 'matched_status_working', 'matched_status_error'];
   for (const code of ['pt', 'en', 'zh']) {
     const ui = projectConfig.ui.languages[code];
     for (const key of uiKeys) assert.equal(typeof ui[key], 'string', `${code}.${key}`);
     assert.match(ui.matched_status_done, /\{fileName\}/, code);
     assert.match(ui.matched_status_done, /\{count\}/, code);
     assert.equal(typeof ui.errors.matched_export_empty, 'string', code);
+    assert.equal(typeof ui.errors.matched_export_no_type, 'string', code);
   }
   for (const key of ['matched_export_title', 'matched_export_type_mode', 'matched_export_include_added', 'matched_export_planned_total', 'matched_export_unmatched', 'matched_export_type_excluded', 'matched_export_added_available', 'matched_export_rows']) {
     assert.equal(typeof projectConfig.output.labels[key], 'string', key);

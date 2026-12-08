@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="./styles.css?v=20261208-matched-export-3" />
+    <link rel="stylesheet" href="./styles.css?v=20261208-matched-export-4" />
     <link rel="icon" href="./assets/openblast-favicon-white.svg" type="image/svg+xml" />
     <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   </head>
@@ -71,9 +71,9 @@
               <fieldset class="choice-field">
                 <legend id="matchedExportLegend">Tipo de furo</legend>
                 <div class="choice-row">
-                  <label class="choice"><input type="radio" name="matchedType" value="production" /> <span id="matchedProductionLabel">Somente produção</span></label>
-                  <label class="choice"><input type="radio" name="matchedType" value="pre_split" /> <span id="matchedPreSplitLabel">Somente pré-corte</span></label>
-                  <label class="choice"><input type="radio" name="matchedType" value="both" checked /> <span id="matchedBothLabel">Produção e pré-corte</span></label>
+                  <label class="choice"><input type="checkbox" name="matchedType" value="production" checked /> <span id="matchedProductionLabel">Produção</span></label>
+                  <label class="choice"><input type="checkbox" name="matchedType" value="pre_split" checked /> <span id="matchedPreSplitLabel">Pré-corte</span></label>
+                  <label class="choice"><input type="checkbox" name="matchedType" value="buffer" /> <span id="matchedBufferLabel">Buffer</span></label>
                 </div>
               </fieldset>
               <label class="choice"><input id="matchedIncludeAdded" type="checkbox" /> <span id="matchedIncludeAddedLabel">Incluir furos Added</span></label>
@@ -302,6 +302,6 @@
       </aside>
     </main>
 
-    <script type="module" src="./main.js?v=20261208-matched-export-3"></script>
+    <script type="module" src="./main.js?v=20261208-matched-export-4"></script>
   </body>
 </html>

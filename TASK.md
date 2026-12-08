@@ -22,7 +22,7 @@ Portar a consolidacao MVV x RD para uma aplicacao estaticamente hospedavel no Gi
 ## Entrega exportação filtrada por Y_RD
 
 - Botão no módulo `01 · MVV + RD` que baixa a mesma planilha do consolidado somente com os furos planejados que têm `Y_RD`.
-- Escolha de tipo: somente `Production`, somente `Pre-Splitting` ou ambos.
+- Escolha de tipo por caixas de seleção múltipla: `Production`, `Pre-Splitting` e `Buffer`, em qualquer combinação não vazia (7 combinações); padrão `Production` + `Pre-Splitting`.
 - Checkbox para incluir os furos `Added` ao final, pedindo cota do pé e subfuração quando necessário.
 - Regras e parâmetros em `SPEC.md` (seção "Exportação filtrada por correspondência Y_RD") e `config.json` (`matched_export`).
 

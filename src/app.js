@@ -1,7 +1,7 @@
-import { loadConfig } from './config.js?v=20261208-matched-export-3';
-import { readPitdevPlanSuggestion, runMvvPlanPipeline, runPitdevFieldOnlyPipeline, runPitdevPipeline, runPipeline, runRdOnlyPipeline } from './pipeline.js?v=20261208-matched-export-3';
+import { loadConfig } from './config.js?v=20261208-matched-export-4';
+import { readPitdevPlanSuggestion, runMvvPlanPipeline, runPitdevFieldOnlyPipeline, runPitdevPipeline, runPipeline, runRdOnlyPipeline } from './pipeline.js?v=20261208-matched-export-4';
 import { runPlanMergePipeline } from './plan_merge_pipeline.js?v=20261001-csv-plan-merge-2';
-import { validatePitdevFieldOnlyOptions } from './validator.js?v=20261208-matched-export-3';
+import { validatePitdevFieldOnlyOptions } from './validator.js?v=20261208-matched-export-4';
 
 function qs(id) {
   const element = document.getElementById(id);
@@ -268,8 +268,9 @@ export async function bootstrapApp() {
   const matchedExportHint = qs('matchedExportHint');
   const matchedProductionLabel = qs('matchedProductionLabel');
   const matchedPreSplitLabel = qs('matchedPreSplitLabel');
-  const matchedBothLabel = qs('matchedBothLabel');
+  const matchedBufferLabel = qs('matchedBufferLabel');
   const matchedIncludeAdded = qs('matchedIncludeAdded');
+  const matchedTypeInputs = [...document.querySelectorAll('input[name="matchedType"]')];
   const matchedIncludeAddedLabel = qs('matchedIncludeAddedLabel');
   const statusBox = qs('statusBox');
   const statusText = qs('statusText');
@@ -508,11 +509,11 @@ export async function bootstrapApp() {
   };
 
   // Exportação filtrada: furos com correspondência Y_RD, tipo escolhido e, opcionalmente, furos Added.
-  const readMatchedExportSelection = () => {
-    const selected = document.querySelector('input[name="matchedType"]:checked');
-    if (!selected) throw new Error('Selecione um tipo de furo para a exportação filtrada');
-    return { typeMode: selected.value, includeAdded: matchedIncludeAdded.checked };
-  };
+  // Sem nenhum tipo marcado, a lista vem vazia e runPipeline falha com matched_export_no_type.
+  const readMatchedExportSelection = () => ({
+    typeModes: matchedTypeInputs.filter((input) => input.checked).map((input) => input.value),
+    includeAdded: matchedIncludeAdded.checked,
+  });
 
   // Trocar o tipo ou o checkbox enquanto o formulário de Added está aberto invalida a seleção pendente.
   const closeMatchedAddedForm = () => {
@@ -527,10 +528,14 @@ export async function bootstrapApp() {
   };
 
   const setDefaultMatchedExportOptions = () => {
-    const defaultType = config.matched_export?.default_type_mode;
-    const input = document.querySelector(`input[name="matchedType"][value="${defaultType}"]`);
-    if (!input) throw new Error(`Configuração inválida: tipo padrão da exportação filtrada (${defaultType || 'ausente'})`);
-    input.checked = true;
+    const defaults = config.matched_export?.default_types;
+    if (!Array.isArray(defaults)) throw new Error('Configuração inválida: tipos padrão da exportação filtrada');
+    for (const mode of defaults) {
+      if (!matchedTypeInputs.some((input) => input.value === mode)) {
+        throw new Error(`Configuração inválida: tipo padrão da exportação filtrada (${mode})`);
+      }
+    }
+    matchedTypeInputs.forEach((input) => { input.checked = defaults.includes(input.value); });
     matchedIncludeAdded.checked = Boolean(config.matched_export.default_include_added);
   };
 
@@ -933,7 +938,7 @@ export async function bootstrapApp() {
     matchedExportLegend.textContent = ui.matched_export_legend;
     matchedProductionLabel.textContent = ui.matched_export_production;
     matchedPreSplitLabel.textContent = ui.matched_export_pre_split;
-    matchedBothLabel.textContent = ui.matched_export_both;
+    matchedBufferLabel.textContent = ui.matched_export_buffer;
     matchedIncludeAddedLabel.textContent = ui.matched_export_include_added;
     matchedExportHint.textContent = ui.matched_export_hint;
     matchedExportBtn.textContent = ui.matched_export_action;

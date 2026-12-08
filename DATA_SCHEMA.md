@@ -185,13 +185,13 @@ Arquivo gerado por `Organizar somente o levantado`, sem leitura do plano planeja
 
 ## Exportação filtrada por Y_RD
 
-Configuração em `config.json` > `matched_export`: `match_field` (`Y_RD`), `type_field` (`Type`), `file_name_prefix`, `added_file_suffix`, `default_type_mode`, `default_include_added` e `type_modes` (cada modo com `types` e `file_suffix`).
+Configuração em `config.json` > `matched_export`: `match_field` (`Y_RD`), `type_field` (`Type`), `file_name_prefix`, `added_file_suffix`, `default_types` (lista de chaves de `type_options`), `default_include_added` e `type_options` (cada tipo com `types` e `file_suffix`; hoje `production`, `pre_split` e `buffer`).
 
 | Item | Regra |
 | --- | --- |
 | Colunas da aba `CONSOLIDADO_FINAL` | as mesmas de `Consolidado final` |
 | Linhas | subconjunto das linhas consolidadas, na mesma ordem |
-| Furo planejado incluído | `Y_RD` preenchido e `Type` no tipo escolhido |
+| Furo planejado incluído | `Y_RD` preenchido e `Type` em um dos tipos marcados (`Production`, `Pre-Splitting`, `Buffer`, em qualquer combinação não vazia) |
 | Furo Added incluído | somente com `Incluir furos Added` marcado |
 | Aba `RD_TRATADA` | completa, sem filtro |
 | Bloco `G:H` do `LOG_VALIDACAO` | `Exportação filtrada por Y_RD`: tipos exportados, Added incluídos, contadores de planejados e Added, linhas exportadas |

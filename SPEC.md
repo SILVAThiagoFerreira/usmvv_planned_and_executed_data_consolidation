@@ -175,7 +175,8 @@ Esta seção define o botão `Baixar somente furos com correspondência Y_RD`, n
 
 - Usa os mesmos arquivos MVV e RD e a mesma consolidação do botão principal; não depende de o consolidado ter sido gerado antes.
 - Um furo planejado entra somente quando a linha MVV tem `Y_RD` preenchido, ou seja, existe correspondência na RD (`matched_export.match_field`).
-- Tipo do furo, escolhido por rádio: `Somente produção` (`Type` = `Production`), `Somente pré-corte` (`Type` = `Pre-Splitting`) ou `Produção e pré-corte` (ambos). A comparação ignora maiúsculas e espaços nas extremidades. O padrão é `Produção e pré-corte`.
+- Tipos do furo, escolhidos por caixas de seleção múltipla, em `matched_export.type_options`: `Produção` (`Type` = `Production`), `Pré-corte` (`Type` = `Pre-Splitting`) e `Buffer` (`Type` = `Buffer`). Podem ser marcados em qualquer combinação não vazia: as 7 combinações possíveis são Produção; Pré-corte; Buffer; Produção e Pré-corte; Produção e Buffer; Pré-corte e Buffer; ou os três. Sem nenhum tipo marcado, a geração não ocorre e a mensagem `matched_export_no_type` é exibida. A comparação ignora maiúsculas e espaços nas extremidades. O padrão (`matched_export.default_types`) é `Produção` e `Pré-corte`.
+- Os tipos são sempre aplicados na ordem de `type_options` (Produção, Pré-corte, Buffer), independentemente da ordem em que foram marcados; por isso a mesma combinação gera sempre o mesmo nome de arquivo.
 - Furos planejados com `Y_RD` cujo `Type` não está no filtro são excluídos e contados no log.
 - Furos Added (linhas RD-only, `Descricao` = `Added`) entram somente quando `Incluir furos Added` está marcado; o padrão é desmarcado. Entram ao final, na ordem da consolidação, independentemente do tipo escolhido.
 - A ordem das linhas segue a MVV; os Added, a ordem da consolidação.
@@ -185,7 +186,7 @@ Esta seção define o botão `Baixar somente furos com correspondência Y_RD`, n
 ### Saída
 
 - Download direto, sem substituir o link `Baixar MVV_RD_CONSOLIDADO_FINAL.xlsx`.
-- Nome, configurável em `matched_export`: `MVV_RD_CONSOLIDADO_Y_RD_<tipo>[_ADDED].xlsx`, com `<tipo>` = `PRODUCAO`, `PRE-CORTE` ou `PRODUCAO_PRE-CORTE`, e `_ADDED` quando os Added estiverem incluídos.
+- Nome, configurável em `matched_export`: `MVV_RD_CONSOLIDADO_Y_RD_<tipo>[_ADDED].xlsx`, com `<tipo>` = os sufixos dos tipos marcados, unidos por `_`, na ordem de `type_options`: `PRODUCAO`, `PRE-CORTE`, `BUFFER` (ex.: `PRODUCAO_PRE-CORTE_BUFFER`), e `_ADDED` quando os Added estiverem incluídos.
 - Aba `CONSOLIDADO_FINAL`: somente as linhas filtradas, com as mesmas colunas do consolidado.
 - Aba `RD_TRATADA`: completa, sem filtro.
 - Aba `LOG_VALIDACAO`: completa, com um bloco extra nas colunas `G:H`, `Exportação filtrada por Y_RD`, com o tipo, se os Added foram incluídos, os planejados no consolidado, os planejados sem `Y_RD`, os planejados fora do tipo, os Added disponíveis e as linhas exportadas.
@@ -193,7 +194,7 @@ Esta seção define o botão `Baixar somente furos com correspondência Y_RD`, n
 
 ### Validação
 
-- Tipo desconhecido em `matched_export.type_modes` ou inclusão de Added que não seja booleana interrompe com erro explícito.
+- Tipo desconhecido em `matched_export.type_options` (ou na seleção), lista de tipos vazia ou inclusão de Added que não seja booleana interrompe com erro explícito.
 - Origem das linhas (`planned` ou `added`) é fornecida por `processor.js`; linha sem origem conhecida interrompe o filtro. O filtro não deduz a origem pelo texto de `Descricao`.
 
 ## Consolidação de Projeto para O-PitDev
