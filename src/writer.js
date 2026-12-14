@@ -208,7 +208,53 @@ function addLogSheet(workbook, summary, config, metadata) {
     addMatchedExportLogSection(sheet, summary.matchedExport, config);
   }
 
+  if (summary.unplannedGeometry?.length) {
+    addUnplannedGeometryLogSection(sheet, summary.unplannedGeometry, config);
+  }
+
   sheet.autoFilter = 'A1:B8';
+}
+
+// Bloco separado (colunas J:N) com a geometria aplicada a cada furo Added: furo planejado de referência, distância e geometria.
+function addUnplannedGeometryLogSection(sheet, entries, config) {
+  const labels = config.output.labels;
+  const headerFill = {
+    type: 'pattern',
+    pattern: 'solid',
+    fgColor: { argb: hexColor(config.formatting.header_fill) },
+  };
+  const columns = ['J', 'K', 'L', 'M', 'N'];
+  const headers = [
+    labels.unplanned_geometry_id,
+    labels.unplanned_geometry_nearest_id,
+    labels.unplanned_geometry_nearest_geometry,
+    labels.unplanned_geometry_distance,
+    labels.unplanned_geometry_applied,
+  ];
+
+  sheet.getCell('J1').value = labels.unplanned_geometry_title;
+  sheet.getCell('J1').fill = headerFill;
+  sheet.getCell('J1').font = { name: config.formatting.font_name, size: 11, bold: true };
+
+  headers.forEach((header, idx) => {
+    const cell = sheet.getCell(`${columns[idx]}2`);
+    cell.value = header;
+    cell.fill = headerFill;
+    cell.font = { name: config.formatting.font_name, size: 11, bold: true };
+  });
+
+  entries.forEach((entry, idx) => {
+    const values = [entry.sourceId, entry.nearestId, entry.nearestGeometry, entry.distance, entry.geometry];
+    values.forEach((value, col) => {
+      sheet.getCell(`${columns[col]}${idx + 3}`).value = value;
+    });
+  });
+
+  sheet.getColumn('J').width = 24;
+  sheet.getColumn('K').width = 24;
+  sheet.getColumn('L').width = 28;
+  sheet.getColumn('M').width = 20;
+  sheet.getColumn('N').width = 28;
 }
 
 // Bloco separado (colunas G:H) com o filtro da exportação "somente furos com correspondência Y_RD".

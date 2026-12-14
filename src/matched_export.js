@@ -1,4 +1,4 @@
-import { asText, isBlank } from './utils.js?v=20261208-matched-export-4';
+import { asText, isBlank } from './utils.js?v=20261214-geometry-1';
 
 // Filtro da exportação "somente furos com correspondência Y_RD".
 // Não lê arquivos nem gera workbook: recebe as linhas já consolidadas e devolve o subconjunto escolhido.

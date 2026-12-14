@@ -79,6 +79,7 @@
   "columns": {
     "mvv": [
       "ID",
+      "Geometry",
       "Type",
       "Descricao",
       "Diameter",
@@ -115,6 +116,7 @@
     ],
     "consolidated": [
       "ID",
+      "Geometry",
       "Type",
       "Descricao",
       "Diameter",
@@ -224,6 +226,10 @@
       "id_field": "ID",
       "description_field": "Descricao",
       "description_value": "Added",
+      "geometry_field": "Geometry",
+      "geometry_reference_x_field": "X Collar",
+      "geometry_reference_y_field": "Y Collar",
+      "geometry_suffix": "-Apropriado",
       "x_collar_field": "X Collar",
       "x_source_field": "X_RD",
       "y_collar_field": "Y Collar",
@@ -285,6 +291,7 @@
     "warning_display_limit": 20,
     "mvv_required_row_columns": [
       "ID",
+      "Geometry",
       "Type",
       "Descricao",
       "Diameter",
@@ -432,6 +439,12 @@
       "unplanned_depth_formula": "Fórmula de profundidade dos furos Added",
       "missing_title": "Furos sem correspondencia na RD",
       "rd_only_title": "Furos da RD sem referência planejada (incluídos)",
+      "unplanned_geometry_title": "Geometria aplicada aos furos Added (furo planejado mais próximo)",
+      "unplanned_geometry_id": "Furo Added",
+      "unplanned_geometry_nearest_id": "Furo planejado mais próximo",
+      "unplanned_geometry_nearest_geometry": "Geometria do furo mais próximo",
+      "unplanned_geometry_distance": "Distância em planta (m)",
+      "unplanned_geometry_applied": "Geometria aplicada",
       "pitdev_field_count": "Linhas do levantamento de campo",
       "pitdev_field_only_count": "Linhas do levantamento organizado",
       "pitdev_matched_count": "Linhas consolidadas",

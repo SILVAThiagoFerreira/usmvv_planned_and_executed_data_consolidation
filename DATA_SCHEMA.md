@@ -5,6 +5,7 @@
 | Coluna | Tipo | Obrigatorio | Significado |
 | --- | --- | --- | --- |
 | ID | numero/texto | sim | Identificador do furo |
+| Geometry | texto | sim | Geometria do furo (ex.: `LIB009`). Obrigatoria em toda linha com `ID`; os furos Added herdam a geometria do furo planejado mais proximo com o sufixo `-Apropriado`. |
 | Type | texto | sim | Tipo do furo |
 | Descricao | texto | sim | Descricao |
 | Diameter | numero | sim | Diametro |
@@ -91,6 +92,7 @@ Antes de qualquer formato de exportação, os registros são reduzidos a um por 
 
 ## Consolidado final
 
+- `Geometry` fica logo apos `ID`. Nas linhas MVV, e a geometria do plano. Nas linhas Added, e a geometria do furo planejado mais proximo seguida de `-Apropriado` (ex.: `LIB61-Apropriado`).
 - A aba mantém primeiro todas as linhas MVV na ordem de origem, com dados RD quando houver correspondência.
 - Depois das linhas MVV, inclui uma linha para cada furo único levantado (`L-` ou `L_`) ou executado (`E-`) cujo número normalizado não exista no plano. A lista segue a ordem numérica do número de furo.
 - Nas linhas sem referência planejada, `ID` recebe o número de `ID_RD` sem prefixo e sem traço, como valor numérico; `Descricao` recebe `Added`; `X Collar`, `Y Collar` e `Z Collar` recebem `X_RD`, `Y_RD` e `Z_RD` do registro selecionado.

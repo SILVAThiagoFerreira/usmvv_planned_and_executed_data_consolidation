@@ -53,6 +53,7 @@ Tambem existe um fluxo RD-only para formatar apenas o executado em um workbook s
 - Aba configurada em `config.json`.
 - Colunas obrigatorias na ordem de extracao:
   - `ID`
+  - `Geometry`
   - `Type`
   - `Descricao`
   - `Diameter`
@@ -128,6 +129,8 @@ Tambem existe um fluxo RD-only para formatar apenas o executado em um workbook s
 - Sem RD, `PROFUNDIDADE_FINAL` usa `Depth` da MVV.
 - `PROFUNDIDADE_FINAL` e formatada com 2 casas decimais no workbook final.
 - A saída mantém todas as linhas MVV na ordem de origem e, depois delas, acrescenta os furos únicos levantados (`L-` ou `L_`) ou executados (`E-`) cujo identificador normalizado não existe na MVV, em ordem numérica de furo.
+- A coluna `Geometry` da MVV segue no consolidado logo após `ID`, com o texto aparado.
+- Geometria dos furos Added: cada linha sem referência planejada recebe em `Geometry` a geometria do furo planejado mais próximo seguida de `-Apropriado` (ex.: `LIB61-Apropriado`). Proximidade: distância planar entre `X_RD`/`Y_RD` do registro RD e `X Collar`/`Y Collar` de cada linha MVV. Empate: vence a primeira linha na ordem da MVV. Se o furo mais próximo não tiver `Geometry`, a execução para com erro explícito. Campos e sufixo ficam em `matching.unplanned_import` (`geometry_field`, `geometry_reference_x_field`, `geometry_reference_y_field`, `geometry_suffix`).
 - Nas linhas sem referência planejada, `ID` recebe o número de `ID_RD` sem prefixo nem traço, `Descricao` recebe `Added`, e `X Collar`, `Y Collar` e `Z Collar` espelham `X_RD`, `Y_RD` e `Z_RD` do registro selecionado.
 - Nas linhas sem referência planejada, `ID_RD`, `TIPO_RD`, `Y_RD`, `X_RD` e `Z_RD` preservam a fonte RD. Como RD não contém profundidade, a interface solicita cota do pé e subfuração, sugere a moda de `Z Toe` do plano e permite editar. A fórmula `Z_RD - cota do pé + subfuração` preenche `Z Toe`, `Sub Drill`, `Depth`, `Profundidade` e `PROFUNDIDADE_FINAL`. Campos sem origem nem regra de cálculo, como `X Toe`, `Y Toe`, `Type`, `Diameter`, `Azimuth` e `Dip`, ficam vazios.
 - Um registro RD com referência MVV permanece somente na linha planejada correspondente; nenhum registro duplicado é acrescentado. Se houver `L-` ou `L_` e `E-` para o mesmo número, o registro `L` é selecionado; nenhum segundo registro é acrescentado para o `E-`.
@@ -138,6 +141,8 @@ Tambem existe um fluxo RD-only para formatar apenas o executado em um workbook s
 - Para números de furo duplicados, `L-` ou `L_` (levantado) tem prioridade; `E-` (executado) só permanece quando não existe um registro `L` para o mesmo número.
 
 ## Validacao
+
+- MVV sem a coluna `Geometry`, ou com `Geometry` vazio em linha com `ID`, interrompe com erro explícito e não gera saída parcial.
 
 - MVV deve conter todas as colunas requeridas.
 - Para o plano MVV organizado, a MVV deve conter todas as colunas da saida `PLANO_MVV`.
@@ -189,6 +194,7 @@ Esta seção define o botão `Baixar somente furos com correspondência Y_RD`, n
 - Nome, configurável em `matched_export`: `MVV_RD_CONSOLIDADO_Y_RD_<tipo>[_ADDED].xlsx`, com `<tipo>` = os sufixos dos tipos marcados, unidos por `_`, na ordem de `type_options`: `PRODUCAO`, `PRE-CORTE`, `BUFFER` (ex.: `PRODUCAO_PRE-CORTE_BUFFER`), e `_ADDED` quando os Added estiverem incluídos.
 - Aba `CONSOLIDADO_FINAL`: somente as linhas filtradas, com as mesmas colunas do consolidado.
 - Aba `RD_TRATADA`: completa, sem filtro.
+- A planilha filtrada traz a mesma coluna `Geometry` do consolidado, incluindo a geometria dos furos Added quando incluídos.
 - Aba `LOG_VALIDACAO`: completa, com um bloco extra nas colunas `G:H`, `Exportação filtrada por Y_RD`, com o tipo, se os Added foram incluídos, os planejados no consolidado, os planejados sem `Y_RD`, os planejados fora do tipo, os Added disponíveis e as linhas exportadas.
 - Status na própria área do botão: gerando, concluído (nome e quantidade de linhas) ou erro. Ele não altera o resumo nem o link do consolidado.
 

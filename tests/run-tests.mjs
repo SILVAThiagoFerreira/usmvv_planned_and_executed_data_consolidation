@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { buildConsolidatedRows, buildMvvPlanRows, buildPitdevFieldOnlyRows, buildPitdevRows, buildRdIdWarnings, buildRdOnlyRows, buildRdRows, buildRdSkippedWarnings, deduplicateRdRows, partitionImportableHoleRows, suggestPitdevDiameter, suggestPitdevSubdrilling, suggestPitdevToeElevation } from '../src/processor.js';
-import { detectMvvWorkbookProfile, validateMvvPlanSource, validatePitdevFieldOnlyOptions, validatePitdevPlanSource, validateRdSource } from '../src/validator.js';
+import { buildConsolidatedRows, buildMvvPlanRows, buildMvvRows, buildPitdevFieldOnlyRows, buildPitdevRows, buildRdIdWarnings, buildRdOnlyRows, buildRdRows, buildRdSkippedWarnings, deduplicateRdRows, partitionImportableHoleRows, suggestPitdevDiameter, suggestPitdevSubdrilling, suggestPitdevToeElevation } from '../src/processor.js';
+import { detectMvvWorkbookProfile, validateMvvPlanSource, validateMvvSource, validatePitdevFieldOnlyOptions, validatePitdevPlanSource, validateRdSource } from '../src/validator.js';
 import { readRdFile } from '../src/reader.js';
 import { getNumericFormatForHeader } from '../src/writer.js';
 import { normalizeHoleKey } from '../src/utils.js';
@@ -23,6 +23,10 @@ const config = {
       id_field: 'ID',
       description_field: 'Descricao',
       description_value: 'Added',
+      geometry_field: 'Geometry',
+      geometry_reference_x_field: 'X Collar',
+      geometry_reference_y_field: 'Y Collar',
+      geometry_suffix: '-Apropriado',
       x_collar_field: 'X Collar',
       x_source_field: 'X_RD',
       y_collar_field: 'Y Collar',
@@ -129,8 +133,8 @@ test('buildRdOnlyRows without depth keeps L- over E- and exports only coordinate
 
 test('buildConsolidatedRows falls back to MVV values', () => {
   const mvvRows = [
-    { ID: 1, Type: 'TypeA', Descricao: 'A', Diameter: 4, 'X Collar': 100, 'Y Collar': 200, 'X Toe': 110, 'Y Toe': 210, 'Z Toe': 50, 'Z Collar': 60, Depth: 12, 'Sub Drill': 1, Azimuth: 90, Dip: 15, holeKey: '1' },
-    { ID: 2, Type: 'TypeB', Descricao: 'B', Diameter: 5, 'X Collar': 101, 'Y Collar': 201, 'X Toe': 111, 'Y Toe': 211, 'Z Toe': 51, 'Z Collar': 61, Depth: 13, 'Sub Drill': 1.5, Azimuth: 95, Dip: 16, holeKey: '2' },
+    { ID: 1, Geometry: 'LIB1', Type: 'TypeA', Descricao: 'A', Diameter: 4, 'X Collar': 100, 'Y Collar': 200, 'X Toe': 110, 'Y Toe': 210, 'Z Toe': 50, 'Z Collar': 60, Depth: 12, 'Sub Drill': 1, Azimuth: 90, Dip: 15, holeKey: '1' },
+    { ID: 2, Geometry: 'LIB2', Type: 'TypeB', Descricao: 'B', Diameter: 5, 'X Collar': 101, 'Y Collar': 201, 'X Toe': 111, 'Y Toe': 211, 'Z Toe': 51, 'Z Collar': 61, Depth: 13, 'Sub Drill': 1.5, Azimuth: 95, Dip: 16, holeKey: '2' },
   ];
   const selected = new Map([
     ['1', { ID_RD: 'L-1', TIPO_RD: 'L-', Y_RD: 201, X_RD: 101, Z_RD: 61, holeKey: '1' }],
@@ -140,6 +144,8 @@ test('buildConsolidatedRows falls back to MVV values', () => {
   assert.equal(consolidatedRows[0].ID_FINAL, 'L-1');
   assert.equal(consolidatedRows[1].ID_FINAL, 2);
   assert.equal(consolidatedRows[0].PROFUNDIDADE_FINAL, 11);
+  assert.equal(consolidatedRows[0].Geometry, 'LIB1');
+  assert.equal(consolidatedRows[1].Geometry, 'LIB2');
   assert.equal(consolidatedRows[1].PROFUNDIDADE_FINAL, 13);
   assert.equal(summary.rdMatchedCount, 1);
   assert.equal(summary.rdMissingCount, 1);
@@ -148,8 +154,8 @@ test('buildConsolidatedRows falls back to MVV values', () => {
 
 test('buildConsolidatedRows maps unplanned RD-only holes to importable plan IDs and collar coordinates', () => {
   const mvvRows = [
-    { ID: 1, Type: 'TypeA', Descricao: 'A', Diameter: 4, 'X Collar': 100, 'Y Collar': 200, 'X Toe': 110, 'Y Toe': 210, 'Z Toe': 50, 'Z Collar': 60, Depth: 12, 'Sub Drill': 1, Azimuth: 90, Dip: 15, holeKey: '1' },
-    { ID: 3, Type: 'TypeC', Descricao: 'C', Diameter: 6, 'X Collar': 102, 'Y Collar': 202, 'X Toe': 112, 'Y Toe': 212, 'Z Toe': 52, 'Z Collar': 62, Depth: 14, 'Sub Drill': 1, Azimuth: 100, Dip: 17, holeKey: '3' },
+    { ID: 1, Geometry: 'LIB1', Type: 'TypeA', Descricao: 'A', Diameter: 4, 'X Collar': 100, 'Y Collar': 200, 'X Toe': 110, 'Y Toe': 210, 'Z Toe': 50, 'Z Collar': 60, Depth: 12, 'Sub Drill': 1, Azimuth: 90, Dip: 15, holeKey: '1' },
+    { ID: 3, Geometry: 'LIB3', Type: 'TypeC', Descricao: 'C', Diameter: 6, 'X Collar': 102, 'Y Collar': 202, 'X Toe': 112, 'Y Toe': 212, 'Z Toe': 52, 'Z Collar': 62, Depth: 14, 'Sub Drill': 1, Azimuth: 100, Dip: 17, holeKey: '3' },
   ];
   const rdRows = [
     { ID_RD: 'E-3', TIPO_RD: 'E-', Y_RD: 203, X_RD: 103, Z_RD: 63, holeKey: '3' },
@@ -168,6 +174,7 @@ test('buildConsolidatedRows maps unplanned RD-only holes to importable plan IDs 
   assert.equal(consolidatedRows.length, mvvRows.length + 2);
   assert.equal(consolidatedRows[2].ID, 2);
   assert.equal(consolidatedRows[2].Descricao, 'Added');
+  assert.equal(consolidatedRows[2].Geometry, 'LIB3-Apropriado');
   assert.equal(consolidatedRows[2]['X Collar'], 102);
   assert.equal(consolidatedRows[2]['Y Collar'], 202);
   assert.equal(consolidatedRows[2]['Z Collar'], 62);
@@ -180,6 +187,7 @@ test('buildConsolidatedRows maps unplanned RD-only holes to importable plan IDs 
   assert.equal(consolidatedRows[3].ID_RD, 'L-4');
   assert.equal(consolidatedRows[3].ID, 4);
   assert.equal(consolidatedRows[3].Descricao, 'Added');
+  assert.equal(consolidatedRows[3].Geometry, 'LIB1-Apropriado');
   assert.equal(consolidatedRows[3]['X Collar'], 24);
   assert.equal(consolidatedRows[3]['Y Collar'], 14);
   assert.equal(consolidatedRows[3]['Z Collar'], 34);
@@ -205,6 +213,80 @@ test('profundidade final uses a dedicated 2-decimal format', () => {
   const workbookConfig = JSON.parse(readFileSync(new URL('../config.json', import.meta.url), 'utf8'));
   assert.equal(getNumericFormatForHeader('PROFUNDIDADE_FINAL', workbookConfig), '0.00');
   assert.equal(getNumericFormatForHeader('Z_RD', workbookConfig), '0.000');
+});
+
+const mvvBaseValues = { Type: 'Production', Descricao: 'Planned', Diameter: 4, 'X Collar': 100, 'Y Collar': 200, 'X Toe': 110, 'Y Toe': 210, 'Z Toe': 50, 'Z Collar': 60, Depth: 12, 'Sub Drill': 1, Azimuth: 90, Dip: 15 };
+
+function mvvSourceFixture(records) {
+  const headers = projectConfig.columns.mvv;
+  return {
+    fileName: 'MVV.xlsx',
+    headers,
+    rows: records.map((record, idx) => ({ sourceRow: idx + 2, blank: false, values: headers.map((header) => record[header] ?? null) })),
+  };
+}
+
+test('MVV Geometry is required, read as trimmed text and kept in the consolidated columns', () => {
+  const raw = mvvSourceFixture([{ ...mvvBaseValues, ID: 9, Geometry: ' LIB009 ' }]);
+  const validation = validateMvvSource(raw, projectConfig);
+  const rows = buildMvvRows(raw, projectConfig, validation);
+  assert.equal(rows[0].Geometry, 'LIB009');
+  assert.equal(projectConfig.columns.consolidated[1], 'Geometry');
+});
+
+test('MVV without the Geometry column, or with a blank Geometry on a planned row, fails explicitly', () => {
+  const headersWithoutGeometry = projectConfig.columns.mvv.filter((header) => header !== 'Geometry');
+  assert.throws(() => validateMvvSource({ fileName: 'MVV.xlsx', headers: headersWithoutGeometry, rows: [] }, projectConfig), /Geometry/);
+  const blankGeometry = mvvSourceFixture([{ ...mvvBaseValues, ID: 9, Geometry: '' }]);
+  assert.throws(() => validateMvvSource(blankGeometry, projectConfig), /missing required field Geometry/);
+});
+
+test('added holes take the geometry of the nearest planned collar with the configured suffix', () => {
+  const mvvRows = [
+    { ...mvvBaseValues, ID: 1, Geometry: 'LIB1', holeKey: '1', 'X Collar': 100, 'Y Collar': 200 },
+    { ...mvvBaseValues, ID: 3, Geometry: 'LIB61', holeKey: '3', 'X Collar': 500, 'Y Collar': 600 },
+  ];
+  const selected = new Map([
+    ['2', { ID_RD: 'E-2', TIPO_RD: 'E-', Y_RD: 602, X_RD: 498, Z_RD: 62, holeKey: '2', sourceLine: 7 }],
+    ['4', { ID_RD: 'L-4', TIPO_RD: 'L-', Y_RD: 201, X_RD: 99, Z_RD: 61, holeKey: '4', sourceLine: 9 }],
+  ]);
+  const { consolidatedRows, summary } = buildConsolidatedRows(mvvRows, selected, 2, 0, config);
+  const added = consolidatedRows.slice(mvvRows.length);
+  assert.deepEqual(added.map((row) => row.ID), [2, 4]);
+  assert.deepEqual(added.map((row) => row.Geometry), ['LIB61-Apropriado', 'LIB1-Apropriado']);
+  assert.deepEqual(summary.unplannedGeometry, [
+    { id: 2, sourceId: 'E-2', nearestId: 3, nearestGeometry: 'LIB61', distance: 2.828, geometry: 'LIB61-Apropriado' },
+    { id: 4, sourceId: 'L-4', nearestId: 1, nearestGeometry: 'LIB1', distance: 1.414, geometry: 'LIB1-Apropriado' },
+  ]);
+});
+
+test('added hole geometry keeps the first planned row in MVV order when two collars are equally near', () => {
+  const mvvRows = [
+    { ...mvvBaseValues, ID: 1, Geometry: 'LIB1', holeKey: '1', 'X Collar': 100, 'Y Collar': 200 },
+    { ...mvvBaseValues, ID: 2, Geometry: 'LIB2', holeKey: '2', 'X Collar': 110, 'Y Collar': 210 },
+  ];
+  const selected = new Map([
+    ['9', { ID_RD: 'E-9', TIPO_RD: 'E-', Y_RD: 205, X_RD: 105, Z_RD: 61, holeKey: '9', sourceLine: 3 }],
+  ]);
+  const { consolidatedRows } = buildConsolidatedRows(mvvRows, selected, 1, 0, config);
+  assert.equal(consolidatedRows[2].Geometry, 'LIB1-Apropriado');
+});
+
+test('added hole fails explicitly when its nearest planned hole has no Geometry', () => {
+  const mvvRows = [{ ...mvvBaseValues, ID: 1, Geometry: '', holeKey: '1', 'X Collar': 100, 'Y Collar': 200 }];
+  const selected = new Map([
+    ['5', { ID_RD: 'E-5', TIPO_RD: 'E-', Y_RD: 201, X_RD: 101, Z_RD: 61, holeKey: '5', sourceLine: 4 }],
+  ]);
+  assert.throws(() => buildConsolidatedRows(mvvRows, selected, 1, 0, config), /furo planejado 1 mais próximo não tem Geometry/);
+});
+
+test('Geometry is part of the MVV contract, the consolidated columns, the added-hole rule and the log labels', () => {
+  assert.ok(projectConfig.columns.mvv.includes('Geometry'));
+  assert.ok(projectConfig.validation.mvv_required_row_columns.includes('Geometry'));
+  assert.equal(projectConfig.matching.unplanned_import.geometry_field, 'Geometry');
+  assert.equal(projectConfig.matching.unplanned_import.geometry_suffix, '-Apropriado');
+  assert.ok(projectConfig.output.labels.unplanned_geometry_title);
+  assert.ok(projectConfig.output.labels.unplanned_geometry_applied);
 });
 
 test('config exposes localized ui packs', () => {
@@ -933,7 +1015,7 @@ test('plan CSV validation rejects incompatible headers, malformed IDs and collis
 
 test('CSV plan merge UI and configuration expose ordered multi-file import and the download contract', () => {
   const indexHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const cacheToken = '20261208-matched-export-4';
+  const cacheToken = '20261214-geometry-1';
 
   assert.equal(projectConfig.files.plan_merge.accept, '.csv');
   assert.equal(projectConfig.plan_merge.number_header, 'Number');
@@ -959,7 +1041,7 @@ test('CSV plan merge UI and configuration expose ordered multi-file import and t
 // Fixture da exportação filtrada: 7 furos MVV e 1 furo Added (E-8).
 // Production: 1 e 3 com RD; Pre-Splitting: 5 com RD e 2 sem RD; Buffer: 6 com RD e 7 sem RD; Other: 4 com RD (tipo fora do filtro).
 function matchedFixture() {
-  const base = { Descricao: 'Planned', Diameter: 4, 'X Collar': 100, 'Y Collar': 200, 'X Toe': 110, 'Y Toe': 210, 'Z Toe': 50, 'Z Collar': 60, Depth: 12, 'Sub Drill': 1, Azimuth: 90, Dip: 15 };
+  const base = { Geometry: 'LIB-M', Descricao: 'Planned', Diameter: 4, 'X Collar': 100, 'Y Collar': 200, 'X Toe': 110, 'Y Toe': 210, 'Z Toe': 50, 'Z Collar': 60, Depth: 12, 'Sub Drill': 1, Azimuth: 90, Dip: 15 };
   const mvvRows = [
     { ...base, ID: 1, Type: 'Production', holeKey: '1' },
     { ...base, ID: 2, Type: 'Pre-Splitting', holeKey: '2' },

@@ -1,10 +1,11 @@
-import { asText, compareHoleKeys, dipNumber, firstNonBlank, isBlank, getPitdevFieldPositions, normalizeHoleKey, normalizeIdValue, optionalNumber, prefixFromId, toNumber } from './utils.js?v=20261208-matched-export-4';
+import { asText, compareHoleKeys, dipNumber, firstNonBlank, isBlank, getPitdevFieldPositions, normalizeHoleKey, normalizeIdValue, optionalNumber, prefixFromId, toNumber } from './utils.js?v=20261214-geometry-1';
 
 export function buildMvvRows(rawMvv, config, validation) {
   const indexMap = validation.indexMap;
   const headers = config.columns.mvv;
   const stripPrefixes = config.matching.strip_prefixes;
   const numericFields = new Set(config.validation.mvv_numeric_fields);
+  const geometryField = config.matching.unplanned_import.geometry_field;
   const rows = [];
 
   for (const rawRow of rawMvv.rows) {
@@ -18,6 +19,7 @@ export function buildMvvRows(rawMvv, config, validation) {
     item.ID = normalizeIdValue(item.ID);
     item.Type = asText(item.Type);
     item.Descricao = asText(item.Descricao);
+    item[geometryField] = asText(item[geometryField]);
 
     for (const column of numericFields) {
       item[column] = column === 'Dip' ? dipNumber(item[column], `MVV linha ${rawRow.sourceRow}`, column) : optionalNumber(item[column]);
@@ -241,6 +243,8 @@ export function buildConsolidatedRows(mvvRows, rdSelected, rdRawCount, dualPrefi
     throw new Error('Invalid toe elevation or subdrilling for unplanned RD holes');
   }
 
+  const unplannedGeometry = [];
+
   for (const row of mvvRows) {
     const rdRow = rdSelected.get(row.holeKey) || null;
     if (!rdRow) missingHoles.push(row.holeKey);
@@ -253,6 +257,7 @@ export function buildConsolidatedRows(mvvRows, rdSelected, rdRawCount, dualPrefi
 
     consolidatedRows.push({
       ID: row.ID,
+      [importFields.geometry_field]: row[importFields.geometry_field],
       Type: row.Type,
       Descricao: row.Descricao,
       Diameter: row.Diameter,
@@ -285,6 +290,16 @@ export function buildConsolidatedRows(mvvRows, rdSelected, rdRawCount, dualPrefi
 
   for (const rdRow of rdOnlyRows) {
     const plannedId = normalizeIdValue(rdRow.holeKey);
+    const nearest = findNearestPlannedHole({ x: rdRow.X_RD, y: rdRow.Y_RD }, mvvRows, importFields);
+    const geometry = buildUnplannedGeometry(nearest.row, rdRow, importFields);
+    unplannedGeometry.push({
+      id: plannedId,
+      sourceId: rdRow.ID_RD,
+      nearestId: nearest.row.ID,
+      nearestGeometry: nearest.row[importFields.geometry_field],
+      distance: Number(nearest.distance.toFixed(3)),
+      geometry,
+    });
     const calculatedDepth = unplannedDepthOptions
       ? Number(rdRow[importFields.source_elevation_field]) - toeElevation + subdrilling
       : null;
@@ -322,6 +337,7 @@ export function buildConsolidatedRows(mvvRows, rdSelected, rdRawCount, dualPrefi
       'Ângulo do talude': null,
       'Profundidade': null,
       [importFields.id_field]: plannedId,
+      [importFields.geometry_field]: geometry,
       [importFields.description_field]: importFields.description_value,
       [importFields.x_collar_field]: rdRow[importFields.x_source_field],
       [importFields.y_collar_field]: rdRow[importFields.y_source_field],
@@ -346,6 +362,7 @@ export function buildConsolidatedRows(mvvRows, rdSelected, rdRawCount, dualPrefi
     dualPrefixCount,
     missingHoles,
     rdOnlyHoles: rdOnlyRows.map((row) => row.holeKey),
+    unplannedGeometry,
     discardedRdCount: rdRawCount - rdSelected.size,
     ...(rdOnlyRows.length ? { unplannedToeSuggestion: suggestUnplannedToeElevation(mvvRows, config) } : {}),
     ...(unplannedDepthOptions ? {
@@ -360,6 +377,38 @@ export function buildConsolidatedRows(mvvRows, rdSelected, rdRawCount, dualPrefi
   // Origem de cada linha, na mesma ordem de consolidatedRows: as linhas MVV vêm primeiro, depois as Added.
   const rowOrigins = consolidatedRows.map((_, index) => (index < mvvRows.length ? 'planned' : 'added'));
   return { consolidatedRows, summary, rowOrigins };
+}
+
+// Geometria dos furos Added (SPEC.md, "Geometria dos furos Added"): collar planejado mais próximo em planta,
+// pela distância entre X/Y do registro RD e X Collar/Y Collar de cada linha MVV. Empate: primeira linha na ordem da MVV.
+export function findNearestPlannedHole(point, mvvRows, importFields) {
+  const xField = importFields.geometry_reference_x_field;
+  const yField = importFields.geometry_reference_y_field;
+  let nearest = null;
+  let nearestSquared = Number.POSITIVE_INFINITY;
+  for (const row of mvvRows) {
+    if (isBlank(row[xField]) || isBlank(row[yField])) continue;
+    const dx = Number(row[xField]) - point.x;
+    const dy = Number(row[yField]) - point.y;
+    const squared = dx * dx + dy * dy;
+    if (squared < nearestSquared) {
+      nearest = row;
+      nearestSquared = squared;
+    }
+  }
+  if (!nearest) {
+    throw new Error('Furo Added sem furo planejado com coordenadas de collar para aplicar a geometria');
+  }
+  return { row: nearest, distance: Math.sqrt(nearestSquared) };
+}
+
+// Geometria aplicada ao furo Added: geometria do furo planejado mais próximo + sufixo configurado (ex.: LIB61-Apropriado).
+export function buildUnplannedGeometry(nearestRow, rdRow, importFields) {
+  const sourceGeometry = asText(nearestRow[importFields.geometry_field]);
+  if (!sourceGeometry) {
+    throw new Error(`RD line ${rdRow.sourceLine ?? '?'}: o furo planejado ${nearestRow.ID} mais próximo não tem Geometry`);
+  }
+  return `${sourceGeometry}${importFields.geometry_suffix}`;
 }
 
 function suggestUnplannedToeElevation(mvvRows, config) {
