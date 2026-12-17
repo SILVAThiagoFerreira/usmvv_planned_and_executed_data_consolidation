@@ -1,4 +1,4 @@
-import { asText, isBlank } from './utils.js?v=20261214-geometry-1';
+import { asText, isBlank } from './utils.js?v=20261217-rd-ignore-1';
 
 function getExcelJS() {
   if (!globalThis.ExcelJS || !globalThis.ExcelJS.Workbook) {

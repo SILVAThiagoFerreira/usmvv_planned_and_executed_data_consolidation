@@ -1,4 +1,4 @@
-import { asText, dipNumber, getPitdevFieldPositions, headerIndexMap, isBlank, normalizeHoleKey, toNumber } from './utils.js?v=20261214-geometry-1';
+import { asText, dipNumber, getPitdevFieldPositions, headerIndexMap, isBlank, normalizeHoleKey, toNumber } from './utils.js?v=20261217-rd-ignore-1';
 
 function normalizeDescriptor(value) {
   return String(value ?? '')
@@ -158,6 +158,7 @@ export function validateMvvPlanSource(rawMvv, config) {
 export function validateRdSource(rawRd, config) {
   const expectedFields = config.input.rd_expected_fields;
   const allowedPrefixes = config.matching.strip_prefixes;
+  const ignoredIds = new Set(config.matching.rd_ignored_ids);
   const numericFields = config.validation.rd_numeric_fields || ['Y_RD', 'X_RD', 'Z_RD'];
   const allowEmptyRows = Boolean(config.validation.allow_empty_rows);
 
@@ -181,6 +182,11 @@ export function validateRdSource(rawRd, config) {
     const id = asText(row.values[0]);
     if (!id) {
       throw new Error(`${context}: missing ID_RD`);
+    }
+    if (ignoredIds.has(id)) {
+      // ID listado em matching.rd_ignored_ids: a linha e desconsiderada por configuracao, com aviso visivel.
+      warnings.push({ code: 'rd_ignored_by_config', line: row.sourceLine, value: id });
+      continue;
     }
     if (!isBlank(row.values[1])) {
       // Texto no segundo campo (ex.: "d", "Piquete") nao altera o registro: e ignorado e registrado como aviso.

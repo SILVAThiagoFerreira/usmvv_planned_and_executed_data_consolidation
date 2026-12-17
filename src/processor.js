@@ -1,4 +1,4 @@
-import { asText, compareHoleKeys, dipNumber, firstNonBlank, isBlank, getPitdevFieldPositions, normalizeHoleKey, normalizeIdValue, optionalNumber, prefixFromId, toNumber } from './utils.js?v=20261214-geometry-1';
+import { asText, compareHoleKeys, dipNumber, firstNonBlank, isBlank, getPitdevFieldPositions, normalizeHoleKey, normalizeIdValue, optionalNumber, prefixFromId, toNumber } from './utils.js?v=20261217-rd-ignore-1';
 
 export function buildMvvRows(rawMvv, config, validation) {
   const indexMap = validation.indexMap;
@@ -71,12 +71,15 @@ function resolveRdHoleKey(rawId, stripPrefixes, suffixPattern, mvvKeys) {
 export function buildRdRows(rawRd, config, mvvKeys = null) {
   const stripPrefixes = config.matching.strip_prefixes;
   const suffixPattern = config.matching.rd_repetition_suffix_pattern ? new RegExp(config.matching.rd_repetition_suffix_pattern) : null;
+  const ignoredIds = new Set(config.matching.rd_ignored_ids);
   const rows = [];
 
   for (const rawRow of rawRd.rows) {
     if (rawRow.blank) continue;
     if (rawRow.values.length !== config.input.rd_expected_fields) continue;
     const rawId = asText(rawRow.values[0]);
+    // IDs em matching.rd_ignored_ids ficam fora de toda a consolidacao (o aviso e emitido pelo validador).
+    if (ignoredIds.has(rawId)) continue;
     const { holeKey, repetitionSuffix } = resolveRdHoleKey(rawId, stripPrefixes, suffixPattern, mvvKeys);
     rows.push({
       sourceLine: rawRow.sourceLine,

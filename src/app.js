@@ -1,7 +1,7 @@
-import { loadConfig } from './config.js?v=20261214-geometry-1';
-import { readPitdevPlanSuggestion, runMvvPlanPipeline, runPitdevFieldOnlyPipeline, runPitdevPipeline, runPipeline, runRdOnlyPipeline } from './pipeline.js?v=20261214-geometry-1';
+import { loadConfig } from './config.js?v=20261217-rd-ignore-1';
+import { readPitdevPlanSuggestion, runMvvPlanPipeline, runPitdevFieldOnlyPipeline, runPitdevPipeline, runPipeline, runRdOnlyPipeline } from './pipeline.js?v=20261217-rd-ignore-1';
 import { runPlanMergePipeline } from './plan_merge_pipeline.js?v=20261001-csv-plan-merge-2';
-import { validatePitdevFieldOnlyOptions } from './validator.js?v=20261214-geometry-1';
+import { validatePitdevFieldOnlyOptions } from './validator.js?v=20261217-rd-ignore-1';
 
 function qs(id) {
   const element = document.getElementById(id);

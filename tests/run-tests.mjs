@@ -1015,7 +1015,7 @@ test('plan CSV validation rejects incompatible headers, malformed IDs and collis
 
 test('CSV plan merge UI and configuration expose ordered multi-file import and the download contract', () => {
   const indexHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const cacheToken = '20261214-geometry-1';
+  const cacheToken = '20261217-rd-ignore-1';
 
   assert.equal(projectConfig.files.plan_merge.accept, '.csv');
   assert.equal(projectConfig.plan_merge.number_header, 'Number');
@@ -1223,6 +1223,40 @@ await asyncTest('RD second field with text is ignored with a non-blocking warnin
       ['E-169', 8930287.396, 748955.283, 281.316],
     ],
   );
+});
+
+// Linha real da RD 2-PP0771226.txt (linha 929): ID "1000" sem prefixo, com texto "Rape" no segundo campo.
+await asyncTest('RD ID listed in matching.rd_ignored_ids is disregarded with a warning and other invalid prefixes still block', async () => {
+  assert.deepEqual(projectConfig.matching.rd_ignored_ids, ['1000']);
+  const text = [
+    'L-165,,8930287.300,748930.100,281.100',
+    '1000,Rape,8930460.280,748742.771,185.789',
+    'E-168,,8930287.360,748949.770,281.191',
+  ].join('\r\n');
+  const raw = await readRdFile(rdFile(text), projectConfig);
+
+  const validation = validateRdSource(raw, projectConfig);
+  assert.equal(validation.rowCount, 3);
+  assert.deepEqual(validation.warnings, [{ code: 'rd_ignored_by_config', line: 2, value: '1000' }]);
+
+  const rows = buildRdRows(raw, projectConfig);
+  assert.deepEqual(rows.map((row) => row.ID_RD), ['L-165', 'E-168']);
+  const { treatedRows } = deduplicateRdRows(rows, projectConfig);
+  assert.deepEqual(treatedRows.map((row) => row.ID_RD), ['L-165', 'E-168']);
+
+  const strictConfig = { ...projectConfig, matching: { ...projectConfig.matching, rd_ignored_ids: [] } };
+  assert.throws(() => validateRdSource(raw, strictConfig), /RD line 2: invalid prefix in ID_RD -> 1000/);
+
+  const unlisted = await readRdFile(rdFile('X-172,d,8930287.417,748971.767,280.370'), projectConfig);
+  assert.throws(() => validateRdSource(unlisted, projectConfig), /invalid prefix in ID_RD -> X-172/);
+});
+
+await asyncTest('RD ignored-by-config warning is configured for every UI language', () => {
+  for (const code of ['pt', 'en', 'zh']) {
+    const label = projectConfig.ui.languages[code].warnings.rd_ignored_by_config;
+    assert.match(label, /\{line\}/, code);
+    assert.match(label, /\{value\}/, code);
+  }
 });
 
 await asyncTest('RD structural errors remain blocking', async () => {

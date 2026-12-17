@@ -30,7 +30,7 @@ Quando o perfil é detectado no fluxo MVV ou MVV-only, a validação encerra o p
 
 | Campo | Tipo | Obrigatorio | Significado |
 | --- | --- | --- | --- |
-| ID_RD | texto | sim | `L-`, `L_` ou `E-` + numero do furo. Pode ter sufixo de repeticao `_n` (ex.: `L_74_1`), tratado conforme `rd_repetition_suffix_pattern` |
+| ID_RD | texto | sim | `L-`, `L_` ou `E-` + numero do furo. Pode ter sufixo de repeticao `_n` (ex.: `L_74_1`), tratado conforme `rd_repetition_suffix_pattern`. IDs listados em `matching.rd_ignored_ids` (atualmente `1000`) são desconsiderados com aviso `rd_ignored_by_config`, mesmo sem prefixo |
 | segundo campo | texto livre | nao | Normalmente vazio. Qualquer texto (ex.: `d`, `Piquete`) e ignorado e gera aviso `rd_ignored_second_field` com a linha e o valor, sem bloquear a consolidacao |
 | Y_RD | numero | sim | Coordenada Y |
 | X_RD | numero | sim | Coordenada X |

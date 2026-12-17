@@ -1,4 +1,4 @@
-import { bootstrapApp } from './src/app.js?v=20261214-geometry-1';
+import { bootstrapApp } from './src/app.js?v=20261217-rd-ignore-1';
 
 window.addEventListener('DOMContentLoaded', async () => {
   try {
